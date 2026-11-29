@@ -1,0 +1,387 @@
+<title>Six Nights at Siddhashrama</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: two things to play with (the ground by night and plan; the power tree), each with its card beside it, then the rule tables. */
+:root {
+  --bg: #eceee6; --panel: #f7f8f3; --line: #c9cdbf; --fg: #1e2440; --dim: #5b6178;
+  --fire: #c9790a; --demon: #b0322b; --guard: #1b6c70; --stone: #55607a; --kolam: #9aa08c; --ground: #e3e6da;
+  --display: Marcellus, Georgia, serif; --body: Inter, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #13162a; --panel: #1b1f38; --line: #343a5c; --fg: #ebe8dc; --dim: #a2a6bd;
+  --fire: #f0a93a; --demon: #e8695f; --guard: #58c0c2; --stone: #c3c7d6; --kolam: #4d5478; --ground: #181c33; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #13162a; --panel: #1b1f38; --line: #343a5c; --fg: #ebe8dc; --dim: #a2a6bd;
+  --fire: #f0a93a; --demon: #e8695f; --guard: #58c0c2; --stone: #c3c7d6; --kolam: #4d5478; --ground: #181c33; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 400 15px/1.5 var(--body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 28px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 40px; }
+h1 { font: 400 34px/1.15 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 400 23px/1.2 var(--display); margin: 0 0 4px; text-wrap: balance; }
+h3 { font: 600 12px/1.3 var(--body); letter-spacing: .09em; text-transform: uppercase; color: var(--dim); margin: 0 0 6px; }
+p { margin: 0; max-width: 68ch; }
+.lede { color: var(--dim); margin-top: 8px; }
+section { display: flex; flex-direction: column; gap: 12px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button, .btn { font: 500 14px var(--body); color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 4px; padding: 7px 12px; cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--fire); outline-offset: 2px; }
+.pick { display: flex; flex-direction: column; gap: 10px; }
+.pick > div { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.pick span { font: 600 12px var(--body); letter-spacing: .09em; text-transform: uppercase; color: var(--dim); min-width: 62px; }
+.stage { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 860px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.board { background: var(--ground); border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+.board svg { display: block; width: 100%; height: auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--dim); margin-top: 8px; }
+.legend i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.card h2 small { display: block; font: 600 12px var(--body); letter-spacing: .09em; text-transform: uppercase; color: var(--demon); margin-bottom: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips b { font: 500 13px var(--body); border: 1px solid var(--line); border-radius: 3px; padding: 2px 8px; font-variant-numeric: tabular-nums; }
+.chips b.boss { border-color: var(--demon); color: var(--demon); }
+ul { margin: 0; padding-left: 18px; }
+li { margin: 2px 0; }
+.ledger { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+.ledger td { padding: 3px 0; border-bottom: 1px solid var(--line); }
+.ledger td:last-child { text-align: right; white-space: nowrap; padding-left: 12px; }
+.ledger tr.sum td { font-weight: 600; border-bottom: none; }
+.plus { color: var(--guard); } .minus { color: var(--demon); }
+.scroll { overflow-x: auto; }
+table.t { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+table.t th { text-align: left; font: 600 12px var(--body); letter-spacing: .07em; text-transform: uppercase; color: var(--dim); padding: 6px 12px 6px 0; border-bottom: 1px solid var(--fg); white-space: nowrap; }
+table.t td { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t td:first-child { font-weight: 600; white-space: nowrap; }
+.bar { display: inline-block; height: 9px; border-radius: 2px; vertical-align: 0; margin-right: 8px; min-width: 2px; }
+.note { color: var(--dim); font-size: 13px; }
+.dec li { margin: 6px 0; max-width: 72ch; }
+.dec b, .card b { font-weight: 600; }
+.meter { font-variant-numeric: tabular-nums; }
+.meter.over { color: var(--demon); }
+/* the ground */
+.ring { stroke: var(--demon); stroke-width: .14; stroke-dasharray: .7 .9; fill: none; opacity: .55; }
+.wall { stroke: var(--stone); stroke-width: 1.05; stroke-linecap: round; fill: none; }
+.plinth { fill: var(--ground); stroke: var(--stone); stroke-width: .28; }
+.pair { stroke: var(--stone); stroke-width: .12; stroke-dasharray: .4 .5; fill: none; }
+.mace, .arch { fill: var(--guard); }
+.lamp { fill: var(--fire); } .halo { fill: var(--fire); opacity: .13; }
+.firec { fill: var(--fire); } .sign { fill: var(--fg); opacity: .55; }
+.lv { fill: var(--bg); font: 600 1.55px var(--body); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.cmp { fill: var(--dim); font: 600 1.5px var(--body); text-anchor: middle; dominant-baseline: central; letter-spacing: .06em; }
+.arr { fill: var(--demon); } .bossl { fill: var(--demon); font: 600 1.6px var(--body); text-anchor: middle; dominant-baseline: central; }
+/* the powers: circles and branches */
+.powers { display: grid; grid-template-columns: minmax(0, 104fr) minmax(0, 72fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .powers { grid-template-columns: minmax(0, 1fr); } .powers .lk { max-width: 70%; } }
+.powers h3 { margin: 0 0 2px 4px; }
+.powers svg { display: block; width: 100%; height: auto; }
+.edge { stroke: var(--line); stroke-width: .5; fill: none; }
+.edge.on { stroke: var(--fg); stroke-width: .8; }
+.node { cursor: pointer; }
+.node circle { fill: var(--ground); stroke: var(--kolam); stroke-width: .45; }
+.node.can circle { stroke: var(--fg); stroke-width: .7; }
+.r .node.own circle { fill: var(--fire); stroke: var(--fire); }
+.lk .node.own circle { fill: var(--guard); stroke: var(--guard); }
+.node.sel circle { stroke: var(--demon); stroke-width: 1.1; }
+.node text { font: 600 3px var(--body); text-anchor: middle; dominant-baseline: central; fill: var(--dim); pointer-events: none; }
+.node.can text { fill: var(--fg); } .node.own text { fill: var(--bg); }
+.root circle { fill: var(--fg); } .root text { fill: var(--bg); font: 400 3.1px var(--display); text-anchor: middle; dominant-baseline: central; }
+.cl { fill: var(--fg); font: 400 3.6px var(--display); text-anchor: middle; }
+.cl.off { fill: var(--dim); }
+.cl tspan { font: 600 2.6px var(--body); fill: var(--dim); }
+.meterline { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.meterline p { font: 400 18px var(--display); font-variant-numeric: tabular-nums; }
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Six Nights at Siddhashrama</h1>
+  <p class="lede">Level 1 as a board. Pick a night and one of the masons' three plans to see what stands and what comes. Below it are the powers the brahmins open, then the rules and the numbers. Everything is a proposal to tune.</p>
+</header>
+
+<section>
+  <h2>The ground</h2>
+  <p>The masons build the walls; Rama only chooses the plan, once, and then fills the plinths. Mace-bearers stand in pairs at the openings, as door-guardians do. Archers stand in pairs behind the walls. By the sixth night most of the sixteen can be at full level.</p>
+  <div class="pick">
+    <div><span>Night</span><div class="tabs" id="nights"></div></div>
+    <div><span>Plan</span><div class="tabs" id="plans"></div></div>
+  </div>
+  <div class="stage">
+    <div>
+      <div class="board"><svg id="bd" viewBox="-37 -37 74 74" role="img" aria-label="The hermitage ground seen from above"></svg></div>
+      <div class="legend">
+        <span><i style="background:var(--fire)"></i>Fire and lamps</span>
+        <span><i style="background:var(--stone);height:4px;vertical-align:3px"></i>Wall, built by the masons</span>
+        <span><i style="border:2px solid var(--stone);border-radius:50%;box-sizing:border-box"></i>Empty plinth</span>
+        <span><i style="background:var(--guard);border-radius:50%"></i>Mace-bearer</span>
+        <span><i style="background:var(--guard);clip-path:polygon(50% 0,100% 100%,0 100%)"></i>Archer statue</span>
+        <span><i style="background:var(--demon);clip-path:polygon(0 0,100% 0,50% 100%)"></i>Where they come from</span>
+      </div>
+      <p class="note" style="margin-top:8px">The number on a statue is its level. A dotted line joins the two plinths of a pair. North is up. The first side a night comes from is drawn afresh each time; the board shows one example. The shapes are drawn fresh, not taken from the pattern on the ground today.</p>
+    </div>
+    <div class="card" id="info"></div>
+  </div>
+</section>
+
+<section>
+  <h2>Powers</h2>
+  <p>Opened when the brahmins are freed. Their chanting earns merit each night, twice as much as the night before, and Rama spends it on himself and on his brother. Merit is never shown on the screen during play. Each circle is a level: click one to take it, click the last one taken to give it back. Fire and wind, both at level two, open the Manavastra.</p>
+  <div class="meterline"><p id="meter"></p><button class="btn" id="reset">Clear</button><span class="note">Merit follows the night chosen above.</span></div>
+  <div class="powers">
+    <div class="board r"><h3>Rama</h3><svg id="gr" viewBox="0 0 104 70" role="group" aria-label="Rama's powers"></svg></div>
+    <div class="board lk"><h3>Lakshmana · paid for by Rama, used by himself</h3><svg id="gl" viewBox="0 0 72 70" role="group" aria-label="Lakshmana's powers"></svg></div>
+  </div>
+  <div class="card" id="pinfo"></div>
+  <div class="scroll"><table class="t" id="ptab"></table></div>
+  <p class="note">Levels cost 1, 2 and 4 merit. Everything at full would cost 56; six nights earn 31. The sage gives wind after Tataka. If the Manavastra has not been opened by the sixth morning he gives its first level himself, because the story needs it for Maricha.</p>
+</section>
+
+<section>
+  <h2>Everything doubles</h2>
+  <p>Coins, merit and the demons each roughly double from one night to the next, so the sixth night is about thirty times the first. The defence keeps up the same way: every statue level doubles what the statue does, and the count of statues grows too.</p>
+  <div class="scroll"><table class="t" id="curve"></table></div>
+  <p class="note">The last column is the demons' health divided by everything shooting at once: a rough check that the two curves stay in step, not a prediction of how long a night lasts. Statue figures follow the example build for the plan chosen above; the brothers' figures are estimates. The real balance comes from playing.</p>
+  <p class="note">The demons double mostly by rank, not by number. Rank II (nights 4 and 5) has twice the health and strikes twice as hard; rank III (night 6) four times. Offerings are what the valley sends as word of the rite spreads; they are paid in full only if the fire ended the night above three quarters.</p>
+</section>
+
+<section>
+  <h2>The six days and nights</h2>
+  <div class="scroll"><table class="t">
+    <tr><th>#</th><th>By day</th><th>That night</th><th>At dawn</th></tr>
+    <tr><td>1</td><td>Free the woodcutters. The sage gives the fire astra. Build the four lamps.</td><td>One side at a time.</td><td>12 coins</td></tr>
+    <tr><td>2</td><td>Free the masons and the brahmins. Choose the masons' plan; its first walls and plinths stand by dusk. Powers open, with 1 merit.</td><td>Two opposite sides. Archers.</td><td>24 coins, 2 merit</td></tr>
+    <tr><td>3</td><td>The sage warns of Tataka. Statues.</td><td>A short host, then Tataka.</td><td>48 coins and her hoard of 20, 4 merit, the wind astra</td></tr>
+    <tr><td>4</td><td>The plan's second stage stands, with more plinths.</td><td>Three sides, at rank II. Defilers, hurlers.</td><td>96 coins, 8 merit</td></tr>
+    <tr><td>5</td><td>The walls are raised to dressed stone.</td><td>All four sides, the longest night.</td><td>192 coins, 16 merit</td></tr>
+    <tr><td>6</td><td>Last promotions.</td><td>The host at rank III, then Subahu and Maricha.</td><td>The rite is complete</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Rama's three astras</h2>
+  <div class="scroll"><table class="t">
+    <tr><th>Key</th><th>Astra</th><th>From</th><th>Costs</th><th>Ready again</th><th>What it does</th></tr>
+    <tr><td>1</td><td>Agneyastra, fire</td><td>Day 1</td><td>25</td><td>6 s</td><td>A burst that burns a crowd and relights a lamp</td></tr>
+    <tr><td>2</td><td>Vayavyastra, wind</td><td>Dawn 4</td><td>10</td><td>8 s</td><td>A gust in a cone: throws everything back 8 paces and drops defilers</td></tr>
+    <tr><td>3</td><td>Manavastra</td><td>Fire II and wind II</td><td>40</td><td>15 s</td><td>One bolt of 600 that flings what it hits out of the fight. The only thing that ends Maricha</td></tr>
+  </table></div>
+  <p class="note">The number keys choose an astra today, so nothing moves: W stays "up". Fire kills, wind moves, Manava removes one.</p>
+</section>
+
+<section>
+  <h2>Statues, lamps and walls</h2>
+  <div class="scroll"><table class="t">
+    <tr><th>Statue</th><th>Level</th><th>Price</th><th>Health</th><th>Blow</th><th>How often</th><th>Damage a second</th><th>Per coin spent</th></tr>
+    <tr><td>Mace-bearer</td><td>1</td><td>5</td><td>600</td><td>150, a sweep</td><td>every 3 s</td><td>50</td><td>10</td></tr>
+    <tr><td></td><td>2</td><td>+10</td><td>1,200</td><td>300</td><td>every 3 s</td><td>100</td><td>6.7</td></tr>
+    <tr><td></td><td>3</td><td>+20</td><td>2,400</td><td>600, and it stuns</td><td>every 3 s</td><td>200</td><td>5.7</td></tr>
+    <tr><td>Archer</td><td>1</td><td>5</td><td>380</td><td>30</td><td>every 1 s</td><td>30</td><td>6</td></tr>
+    <tr><td></td><td>2</td><td>+10</td><td>760</td><td>60</td><td>every 1 s</td><td>60</td><td>4</td></tr>
+    <tr><td></td><td>3</td><td>+20</td><td>1,500</td><td>two arrows of 60</td><td>every 1 s</td><td>120</td><td>3.4</td></tr>
+  </table></div>
+  <p class="note">Today the mace-bearer already does 150 every 3 s (50 a second). The archer statue does 34 every 1.5 s (23 a second); this plan quickens it to 30 every second. A mace-bearer hits everything in its sweep, so in a crowd it does several times its figure; an archer reaches 15 paces and is safe behind its wall. The brothers together do about 110 a second on the first night.</p>
+  <p class="note">A new statue always gives more for the coin than a promotion, so the natural order is to fill the plinths and then raise them. Lamps cost 2, and 4 more for a wider light that shows the hidden. Walls are free: 2,000 health, 4,000 once dressed on day 5. Only brutes, hurlers and the three great ones can hurt a wall. Whatever breaks in the night stands again at dawn, at the level it had.</p>
+</section>
+
+<section>
+  <h2>What this plan decides</h2>
+  <ul class="dec">
+    <li><b>Both camps are saved, on day 2.</b> Masons give the walls; brahmins give the powers.</li>
+    <li><b>Walls are never designed or paid for.</b> One of three plans is chosen once. Every plan has sixteen plinths in eight pairs: mace-bearers at the openings, archers behind the walls. Nothing else can be built on.</li>
+    <li><b>Each plinth takes one kind of statue, fixed by the plan.</b> There is no choosing between mace-bearer and archer; the only choices at a plinth are to build and to promote.</li>
+    <li><b>Coins buy only statues and lamps.</b> About 400 coins come in over the level; all sixteen statues at full level would cost 560. A good player ends with seven or so at full level and the rest at level two.</li>
+    <li><b>Merit buys only powers,</b> for both brothers, and is not on the screen during play. Eight powers, three levels each. The only link is that fire and wind at level two open the Manavastra.</li>
+    <li><b>Nothing is ever rebuilt by hand.</b> Dawn restores it.</li>
+    <li><b>Tataka is night 3; her sons are night 6.</b> The order in Valmiki.</li>
+    <li><b>Still open:</b> whether each plan should cost the same (all free here), and whether the plan can be changed after it is chosen (here: no).</li>
+  </ul>
+</section>
+</div>
+
+<script>
+const D = Math.PI / 180, pol = (a, r) => [Math.sin(a * D) * r, Math.cos(a * D) * r];
+const LAMPS = [[-10.9, -10.2], [10.4, -11], [-10.2, 10.7], [11.1, 10.3]];
+const HP = { Rakshasa: 150, Pishacha: 70, Runner: 45, Archer: 90, Hurler: 320, Defiler: 120, Brute: 1000 };
+const NIGHTS = [
+  { t: 'The first watch', rank: 1, sides: [90], who: [['Rakshasa', 10], ['Pishacha', 8], ['Runner', 3], ['Brute', 1]], how: 'Four waves, one side at a time.' },
+  { t: 'Two fronts', rank: 1, sides: [90, 270], who: [['Rakshasa', 16], ['Pishacha', 12], ['Archer', 6], ['Runner', 6], ['Brute', 2]], how: 'Five waves, from two opposite sides together.' },
+  { t: 'Tataka', rank: 1, sides: [0], boss: [[180, 'Tataka', 8000]], who: [['Rakshasa', 12], ['Pishacha', 16], ['Hurler', 3]], how: 'Two waves from one side, then Tataka from the other. She throws boulders and trees, then goes unseen; lamplight and her footfalls show her.' },
+  { t: 'Filth from the sky', rank: 2, sides: [180, 90, 0], who: [['Rakshasa', 24], ['Defiler', 8], ['Hurler', 4], ['Archer', 8], ['Runner', 8], ['Brute', 5]], how: 'Six waves from three sides. Defilers cross every wall; hurlers stand off and batter them.' },
+  { t: 'The long night', rank: 2, sides: [0, 90, 180, 270], who: [['Rakshasa', 40], ['Pishacha', 30], ['Defiler', 12], ['Archer', 12], ['Hurler', 8], ['Runner', 12], ['Brute', 10]], how: 'Seven waves from all four sides, the brutes in pairs.' },
+  { t: 'The sixth night', rank: 4, sides: [0, 90, 180, 270], boss: [[135, 'Subahu', 18000], [225, 'Maricha', 13000]], who: [['Rakshasa', 32], ['Pishacha', 24], ['Archer', 10], ['Hurler', 6], ['Defiler', 8], ['Brute', 6]], how: 'Four waves, then the brothers together. Subahu rains blood on the fire; Maricha splits into three.' },
+];
+const total = n => n.who.reduce((s, [k, c]) => s + HP[k] * c, 0) * n.rank + (n.boss || []).reduce((s, b) => s + b[2], 0);
+const INCOME = [[['Start', 10]], [['Woodcutters', 12]], [['Workers', 16], ['Offerings', 8]], [['Workers', 16], ['Offerings', 32], ['Tataka’s hoard', 20]], [['Workers', 16], ['Offerings', 80]], [['Workers', 16], ['Offerings', 176]]];
+const MERIT = [0, 1, 2, 4, 8, 16], meritBy = n => MERIT.slice(0, n).reduce((s, v) => s + v, 0);
+const HEROES = [110, 110, 130, 170, 240, 330]; // the brothers' damage a second, about, as their powers grow
+// ---- the masons' three plans. Walls are [stage, x1, z1, x2, z2] (x east, z south); stage 1 stands from night 2, stage 2 from night 4.
+// Plinths come in pairs: [kind, stage, name, [x, z, facing], [x, z, facing]]. The example fills them in this order.
+const add2 = (c, t, d) => [[c[0] + t[0] * d, c[1] + t[1] * d], [c[0] - t[0] * d, c[1] - t[1] * d]];
+const short = (a, b, cutB) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [a[0], a[1], b[0] + (a[0] - b[0]) * cutB / l, b[1] + (a[1] - b[1]) * cutB / l]; };
+function star() { // an eight-pointed star; every other notch is a gate
+  const P = k => pol(45 * k, 24), N = k => pol(22.5 + 45 * k, 18.4), gates = [1, 5, 3, 7], w = [], maces = [], archs = [];
+  for (let k = 0; k < 8; k++) { const g = gates.includes(k) ? 3.2 : 0; w.push([1, ...short(P(k), N(k), g)], [1, ...short(P(k + 1), N(k), g)]); }
+  for (const k of gates) { const a = 22.5 + 45 * k, [m1, m2] = add2(pol(a, 16.4), pol(a + 90, 1), 3.3), nm = ['', 'east', '', 'north', '', 'west', '', 'south'][k];
+    maces.push(['mace', 1, nm + ' gate', [...m1, a], [...m2, a]]);
+    archs.push(['arch', 2, 'the two points by the ' + nm + ' gate', [...pol(45 * k, 19.6), 45 * k], [...pol(45 * k + 45, 19.6), 45 * k + 45]]); }
+  return { w, p: [maces[0], maces[1], maces[2], archs[0], maces[3], archs[1], archs[2], archs[3]] };
+}
+function octagon(R, st, gates) {
+  const v = Array.from({ length: 8 }, (_, k) => pol(22.5 + 45 * k, R)), w = [], G = 2.6;
+  for (let k = 0; k < 8; k++) { const a = v[k], b = v[(k + 1) % 8], side = { 1: 'E', 3: 'N', 5: 'W', 7: 'S' }[k];
+    if (!side || !gates.includes(side)) w.push([st, a[0], a[1], b[0], b[1]]);
+    else if (k === 1 || k === 5) w.push([st, a[0], a[1], a[0], G * Math.sign(a[1])], [st, b[0], b[1], b[0], G * Math.sign(b[1])]);
+    else w.push([st, a[0], a[1], G * Math.sign(a[0]), a[1]], [st, b[0], b[1], G * Math.sign(b[0]), b[1]]); }
+  return w;
+}
+function lotus() { // four petals over the lamps, a mouth between each two
+  const w = [], maces = {}, archs = {};
+  for (const [a, nm] of [[45, 'south-east'], [135, 'north-east'], [225, 'north-west'], [315, 'south-west']]) {
+    const T = pol(a, 27); w.push([1, ...T, ...pol(a - 30, 16.5)], [1, ...T, ...pol(a + 30, 16.5)]);
+    archs[a] = ['arch', 2, nm + ' petal', [...pol(a - 9, 20.5), a - 35], [...pol(a + 9, 20.5), a + 35]]; }
+  for (const [c, nm] of [[0, 'south'], [90, 'east'], [180, 'north'], [270, 'west']]) {
+    const [m1, m2] = add2(pol(c, 16.2), pol(c + 90, 1), 2.7), [s1, s2] = add2(pol(c, 23), pol(c + 90, 1), 4.5);
+    maces[c] = ['mace', 1, nm + ' mouth', [...m1, c], [...m2, c]]; w.push([2, ...s1, ...s2]); }
+  return { w, p: [maces[90], maces[270], maces[180], archs[135], maces[0], archs[45], archs[315], archs[225]] };
+}
+const PLANS = [
+  { t: 'The Star', say: 'An eight-pointed star. Every other notch is a gate, so the walls on either side close in on whoever enters. Two mace-bearers hold each gate; an archer stands in every point.', st2: 'Platforms in the eight points', ...star() },
+  { t: 'The Ring', say: 'Two rings. The inner has gates north and south; the outer, built later, has gates east and west. Whoever enters must walk a quarter of the way round, under the archers, to reach the fire.', st2: 'The outer ring',
+    w: [...octagon(18.5, 1, 'NS'), ...octagon(26, 2, 'EW')],
+    p: [['mace', 1, 'inner north gate', [-3.4, -14.9, 180], [3.4, -14.9, 180]], ['mace', 1, 'inner south gate', [-3.4, 14.9, 0], [3.4, 14.9, 0]], ['arch', 1, 'inner east wall', [14.8, -4.2, 90], [14.8, 4.2, 90]],
+      ['arch', 1, 'inner west wall', [-14.8, -4.2, 270], [-14.8, 4.2, 270]], ['arch', 1, 'beside the north gate', [-7.4, -14.6, 180], [7.4, -14.6, 180]], ['arch', 1, 'beside the south gate', [-7.4, 14.6, 0], [7.4, 14.6, 0]],
+      ['mace', 2, 'outer east gate', [21.6, -3.6, 90], [21.6, 3.6, 90]], ['mace', 2, 'outer west gate', [-21.6, -3.6, 270], [-21.6, 3.6, 270]]] },
+  { t: 'The Lotus', say: 'Four petals, each closed over a lamp, with an open mouth between each two. The most open of the three: four wide mouths, a pair of mace-bearers in each, and two archers inside every petal. Later a screen stands before each mouth and splits whoever comes.', st2: 'A screen before each mouth, and platforms in the petals', ...lotus() },
+];
+// one example of how the coins go: [day, pair, which of the two (2 = both), new level, cost]
+const BUY = [[2, 0, 2, 1, 10], [3, 1, 2, 1, 10], [3, 2, 2, 1, 10], [4, 3, 2, 1, 10], [4, 4, 2, 1, 10], [4, 0, 2, 2, 20], [4, 1, 2, 2, 20],
+  [5, 5, 2, 1, 10], [5, 6, 2, 1, 10], [5, 7, 2, 1, 10], [5, 2, 2, 2, 20], [5, 3, 2, 2, 20], [5, 0, 2, 3, 40],
+  [6, 4, 2, 2, 20], [6, 5, 2, 2, 20], [6, 6, 2, 2, 20], [6, 7, 2, 2, 20], [6, 1, 2, 3, 40], [6, 2, 2, 3, 40], [6, 3, 0, 3, 20]];
+const stageAt = n => n >= 4 ? 2 : n >= 2 ? 1 : 0, DPS = { mace: 50, arch: 30 };
+const levels = (P, n) => { const lv = P.p.map(() => [0, 0]); for (const [d, i, m, l] of BUY) if (d <= n && P.p[i][1] <= stageAt(n)) for (const k of m === 2 ? [0, 1] : [m]) lv[i][k] = l; return lv; };
+const statueDps = (P, n) => levels(P, n).reduce((s, pr, i) => s + pr.reduce((a, l) => a + (l ? DPS[P.p[i][0]] * 2 ** (l - 1) : 0), 0), 0);
+let night = 4, plan = 0;
+const S = (tag, at, txt) => '<' + tag + Object.entries(at).map(([k, v]) => ` ${k}="${v}"`).join('') + '>' + (txt === undefined ? '' : txt) + '</' + tag + '>';
+const f = n => +n.toFixed(2), $ = id => document.getElementById(id);
+function draw() {
+  const P = PLANS[plan], n = NIGHTS[night - 1], st = stageAt(night), lv = levels(P, night);
+  let h = S('circle', { class: 'ring', r: 30 });
+  for (const [s, x1, y1, x2, y2] of P.w) if (s <= st) h += S('line', { class: 'wall', x1: f(x1), y1: f(y1), x2: f(x2), y2: f(y2) });
+  P.p.forEach(([k, s, nm, a, b], i) => {
+    if (s > st) return;
+    h += S('line', { class: 'pair', x1: f(a[0]), y1: f(a[1]), x2: f(b[0]), y2: f(b[1]) });
+    [a, b].forEach(([x, y, ang], m) => {
+      const l = lv[i][m]; x = f(x); y = f(y);
+      if (!l) h += S('circle', { class: 'plinth', cx: x, cy: y, r: 1.1 }, S('title', {}, 'Empty plinth for ' + (k === 'mace' ? 'a mace-bearer' : 'an archer') + ': ' + nm));
+      else if (k === 'mace') h += S('circle', { class: 'mace', cx: x, cy: y, r: 1.7 }, S('title', {}, 'Mace-bearer, level ' + l + ': ' + nm)) + S('text', { class: 'lv', x, y }, l);
+      else { const u = pol(ang, 1), v = [u[1], -u[0]], q = (o, w) => f(x + u[0] * o + v[0] * w) + ',' + f(y + u[1] * o + v[1] * w);
+        h += S('polygon', { class: 'arch', points: [q(2.4, 0), q(-1.4, 2), q(-1.4, -2)].join(' ') }, S('title', {}, 'Archer statue, level ' + l + ': ' + nm)) + S('text', { class: 'lv', x: f(x - u[0] * .1), y: f(y - u[1] * .1) }, l); }
+    });
+  });
+  for (const [x, y] of LAMPS) h += S('polygon', { class: 'lamp', points: `${x},${y - 1.25} ${x + 1},${y} ${x},${y + 1.25} ${x - 1},${y}` }, S('title', {}, 'Lamp'));
+  for (const a of [0, 90, 180, 270]) { const [x, y] = pol(a, 9); h += S('circle', { class: 'sign', cx: f(x), cy: f(y), r: .55 }); }
+  h += S('circle', { class: 'halo', r: 4.4 }) + S('circle', { class: 'firec', r: 1.9 }, S('title', {}, 'The sacrificial fire'));
+  for (const [a, t] of [[180, 'N'], [90, 'E'], [0, 'S'], [270, 'W']]) { const [x, y] = pol(a, 35.3); h += S('text', { class: 'cmp', x: f(x), y: f(y) }, t); }
+  const arrow = (a, big) => { const u = pol(a, 1), v = [u[1], -u[0]], w = big ? 2.1 : 1.4, q = (r, s) => f(u[0] * r + v[0] * s) + ',' + f(u[1] * r + v[1] * s); return S('polygon', { class: 'arr', points: [q(29.6, 0), q(33, w), q(33, -w)].join(' ') }); };
+  for (const a of n.sides) for (const o of [-9, 0, 9]) h += arrow(a + o);
+  for (const [a, t] of n.boss || []) { const [x, y] = pol(a, 34.6); h += arrow(a, true) + S('text', { class: 'bossl', x: f(x * 1.02), y: f(y * 1.02) }, t); }
+  $('bd').innerHTML = h;
+  let carry = 0, rows = '';
+  for (let d = 1; d <= night; d++) {
+    const inc = INCOME[d - 1], got = inc.reduce((s, r) => s + r[1], 0), sp = BUY.filter(r => r[0] === d), out = d === 1 ? 8 : sp.reduce((s, r) => s + r[4], 0);
+    if (d === night) {
+      if (d > 1) rows += `<tr><td>Carried over</td><td>${carry}</td></tr>`;
+      for (const [k, v] of inc) rows += `<tr><td>${k}</td><td class="plus">+${v}</td></tr>`;
+      if (d === 1) rows += '<tr><td>Lamp × 4</td><td class="minus">−8</td></tr>';
+      const grp = {};
+      for (const [, i, m, l, c] of sp) { const key = (m === 2 ? 'Pair' : 'One') + ' of ' + (P.p[i][0] === 'mace' ? 'mace-bearers' : 'archers') + (l > 1 ? ' to level ' + l : ''); (grp[key] = grp[key] || [0, 0])[0]++; grp[key][1] += c; }
+      for (const k in grp) rows += `<tr><td>${k}${grp[k][0] > 1 ? ' × ' + grp[k][0] : ''}</td><td class="minus">−${grp[k][1]}</td></tr>`;
+      rows += `<tr class="sum"><td>Left at nightfall</td><td>${carry + got - out}</td></tr>`;
+    }
+    carry += got - out;
+  }
+  const up = lv.flat().filter(Boolean), open = P.p.filter(p => p[1] <= st).length * 2, cnt = l => up.filter(v => v === l).length;
+  const walls = !st ? 'No walls yet: the masons are still held' : 'The first walls' + (st > 1 ? ', and: ' + P.st2.toLowerCase() : '') + (night >= 5 ? '. All dressed stone' : '');
+  $('info').innerHTML =
+    `<h2><small>Night ${night} of 6</small>${n.t}</h2>
+     <div><h3>Who comes · ${Math.round(total(n) / 1000)}k health in all${n.rank > 1 ? ' · rank ' + (n.rank === 2 ? 'II' : 'III') : ''}</h3><div class="chips">${n.who.map(([k, c]) => `<b>${c} ${k}${c > 1 ? 's' : ''}</b>`).join('')}${(n.boss || []).map(b => `<b class="boss">${b[1]} · ${b[2].toLocaleString()}</b>`).join('')}</div><p style="margin-top:8px">${n.how}</p></div>
+     <div><h3>The plan · ${P.t}</h3><p>${P.say}</p></div>
+     <div><h3>Standing at nightfall</h3><ul><li>4 lamps</li><li>${walls}</li>${open ? `<li>${up.length} of ${open} plinths filled${up.length ? ': ' + [3, 2, 1].filter(cnt).map(l => cnt(l) + ' at level ' + l).join(', ') : ''}</li><li>Statues together: ${statueDps(P, night).toLocaleString()} damage a second</li>` : ''}</ul></div>
+     <div><h3>Coins on day ${night}</h3><table class="ledger">${rows}</table></div>`;
+  for (const b of document.querySelectorAll('#nights button')) b.setAttribute('aria-pressed', +b.dataset.n === night);
+  for (const b of document.querySelectorAll('#plans button')) b.setAttribute('aria-pressed', +b.dataset.p === plan);
+  const mx = Math.max(...NIGHTS.map(total)), day = INCOME.map(r => r.reduce((s, x) => s + x[1], 0));
+  $('curve').innerHTML = '<tr><th>Night</th><th>Coins that morning</th><th>Merit earned</th><th>Demons’ health in all</th><th>Statues, damage a second</th><th>Brothers, about</th><th>Health ÷ damage</th></tr>' + NIGHTS.map((n, i) => { const sd = statueDps(P, i + 1);
+    return `<tr><td>${i + 1} · ${n.t}</td><td><span class="bar" style="width:${day[i] / 192 * 90}px;background:var(--fire)"></span>${day[i]}</td><td><span class="bar" style="width:${MERIT[i] / 16 * 50}px;background:var(--guard)"></span>${MERIT[i]}</td><td><span class="bar" style="width:${total(n) / mx * 110}px;background:var(--demon)"></span>${total(n).toLocaleString()}</td><td><span class="bar" style="width:${sd / 2200 * 90}px;background:var(--guard)"></span>${sd.toLocaleString()}</td><td>${HEROES[i]}</td><td>${Math.round(total(n) / (sd + HEROES[i]))} s</td></tr>`; }).join('');
+  drawPowers();
+}
+// ---- powers: eight chains of three circles. Fire II and wind II open Manava
+const POW = [
+  { w: 'r', n: 'Bow', y: 9, from: 2, l: ['Arrows strike a quarter harder', 'Draws and looses a fifth faster', 'Every plain shot looses two arrows'] },
+  { w: 'r', n: 'Fire', key: '1', y: 25, from: 2, l: ['The burst reaches a third further', 'The ground burns for 4 s after', 'Double against brutes, Tataka and her sons'] },
+  { w: 'r', n: 'Wind', key: '2', y: 47, from: 4, l: ['Throws them back 12 paces, up from 8', 'What it throws is slowed for 3 s', 'A whirlwind that stays 3 s'] },
+  { w: 'r', n: 'Manava', key: '3', y: 36, x0: 70, from: 4, l: ['Learns the Manavastra: one bolt of 600 that flings what it hits out of the fight', 'Passes through a line of them', '900, and ready again in 9 s'] },
+  { w: 'r', n: 'Body', y: 63, from: 2, l: ['A quarter more health', 'Astra power returns twice as fast', 'Takes a fifth less from every blow'] },
+  { w: 'l', n: 'Bow', y: 13, from: 2, l: ['Arrows strike a quarter harder', 'Shoots from a quarter further', 'He does not tire'] },
+  { w: 'l', n: 'Volley', y: 36, from: 2, l: ['Every 10 s, five arrows in a fan', 'Eight arrows', 'A volley every 6 s'] },
+  { w: 'l', n: 'Guard', y: 59, from: 2, l: ['At a post he takes a third less', 'At a post he heals as he stands', 'Demons near his post are slowed by a third'] },
+];
+const PRICE = [1, 2, 4], FIRE = 1, WIND = 2, MAN = 3, ROM = ['I', 'II', 'III'], NX = (p, j) => (p.x0 || 28) + j * (p.x0 ? 13 : 18);
+let lvl = [0, 2, 2, 1, 0, 0, 0, 0], sel = [MAN, 0];
+const spent = () => lvl.reduce((s, v) => s + PRICE.slice(0, v).reduce((a, b) => a + b, 0), 0);
+const manOpen = () => lvl[FIRE] >= 2 && lvl[WIND] >= 2;
+function fit() { POW.forEach((p, i) => { if (night < 2 || p.from > night) lvl[i] = 0; }); if (!manOpen()) lvl[MAN] = 0;
+  for (let i = MAN, n = 0; spent() > meritBy(night) && n < 99; n++) { if (lvl[i]) lvl[i]--; else i = (i + POW.length - 1) % POW.length; if (!manOpen()) lvl[MAN] = 0; } }
+function why(i, j) {
+  const p = POW[i];
+  if (j < lvl[i]) return j === lvl[i] - 1 ? 'Taken. Click it again to give it back.' : 'Taken.';
+  if (night < 2) return 'The brahmins are not yet free.';
+  if (i === MAN && !manOpen()) return 'Opens when fire and wind are both at level II.';
+  if (p.from > night) return 'The sage gives the wind astra at dawn 4, after Tataka.';
+  if (j > lvl[i]) return 'Take level ' + ROM[lvl[i]] + ' first.';
+  if (spent() + PRICE[j] > meritBy(night)) return 'Not enough merit yet.';
+  return 'can';
+}
+function drawPowers() {
+  fit();
+  const have = meritBy(night), sp = spent();
+  $('meter').textContent = night < 2 ? 'No merit yet: the brahmins are still held' : `${sp} of ${have} merit spent by night ${night}`;
+  for (const who of ['r', 'l']) {
+    const root = [8, 35];
+    let e = '', nd = '';
+    POW.forEach((p, i) => {
+      if (p.w !== who) return;
+      const off = night < 2 || (i === MAN ? !manOpen() : p.from > night);
+      for (let j = 0; j < 3; j++) {
+        const x = NX(p, j), s = why(i, j), own = j < lvl[i];
+        if (j) e += S('line', { class: 'edge' + (own ? ' on' : ''), x1: NX(p, j - 1), y1: p.y, x2: x, y2: p.y });
+        else if (i === MAN) for (const q of [FIRE, WIND]) e += S('line', { class: 'edge' + (own ? ' on' : ''), x1: NX(POW[q], 1), y1: POW[q].y, x2: x, y2: p.y });
+        else e += S('line', { class: 'edge' + (own ? ' on' : ''), x1: root[0], y1: root[1], x2: x, y2: p.y });
+        nd += S('g', { class: 'node' + (own ? ' own' : s === 'can' ? ' can' : '') + (sel[0] === i && sel[1] === j ? ' sel' : ''), id: `pw${i}-${j}`, 'data-i': i, 'data-j': j, tabindex: 0, role: 'button', 'aria-label': p.n + ' level ' + ROM[j] },
+          S('circle', { cx: x, cy: p.y, r: 4.3 }) + S('text', { x, y: p.y }, ROM[j]) + S('title', {}, p.n + ' ' + ROM[j] + ': ' + p.l[j]));
+      }
+      nd += S('text', { class: 'cl' + (off ? ' off' : ''), x: NX(p, 1), y: p.y - 6.3 }, p.n + (p.key ? ` <tspan>key ${p.key}</tspan>` : ''));
+    });
+    $(who === 'r' ? 'gr' : 'gl').innerHTML = e + S('g', { class: 'root' }, S('circle', { cx: root[0], cy: root[1], r: 5.6 }) + S('text', { x: root[0], y: root[1] }, who === 'r' ? 'Rama' : 'Lak.')) + nd;
+  }
+  const [i, j] = sel, p = POW[i], s = why(i, j), has = w => POW.map((q, k) => q.w === w && lvl[k] ? q.n + ' ' + ROM[lvl[k] - 1] : '').filter(Boolean).join(' · ') || 'Nothing yet';
+  $('pinfo').innerHTML = `<h2><small>${p.w === 'r' ? 'Rama' : 'Lakshmana'} · ${p.n} · level ${ROM[j]} · ${PRICE[j]} merit</small>${p.l[j]}</h2>
+    <p>${s === 'can' ? 'Click it to take it.' : s}</p>
+    <div><h3>Rama has</h3><p>${has('r')}</p></div><div><h3>Lakshmana has</h3><p>${has('l')}</p></div>`;
+}
+function tap(i, j) {
+  sel = [i, j];
+  if (why(i, j) === 'can') lvl[i]++; else if (j === lvl[i] - 1) lvl[i]--;
+  drawPowers();
+}
+for (const id of ['gr', 'gl']) {
+  $(id).onclick = e => { const g = e.target.closest('.node'); if (g) tap(+g.dataset.i, +g.dataset.j); };
+  $(id).onkeydown = e => { const g = e.target.closest('.node'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tap(+g.dataset.i, +g.dataset.j); } };
+}
+$('reset').onclick = () => { lvl = lvl.map(() => 0); drawPowers(); };
+$('ptab').innerHTML = '<tr><th>Power</th><th>Level I · 1 merit</th><th>Level II · 2 merit</th><th>Level III · 4 merit</th></tr>' + POW.map(p => `<tr><td>${p.w === 'r' ? 'Rama' : 'Lakshmana'} · ${p.n}</td>${p.l.map(t => `<td>${t}</td>`).join('')}</tr>`).join('');
+$('nights').innerHTML = NIGHTS.map((n, i) => `<button id="n${i + 1}" data-n="${i + 1}">${i + 1} · ${n.t}</button>`).join('');
+$('plans').innerHTML = PLANS.map((p, i) => `<button id="p${i}" data-p="${i}">${p.t}</button>`).join('');
+$('nights').onclick = e => { const b = e.target.closest('button'); if (b) { night = +b.dataset.n; draw(); } };
+$('plans').onclick = e => { const b = e.target.closest('button'); if (b) { plan = +b.dataset.p; draw(); } };
+draw();
+</script>

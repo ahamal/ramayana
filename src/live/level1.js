@@ -2638,26 +2638,6 @@ DIRECT = (h) => {
   }
   return true;
 };
-// And while something is being built where a brother stands, he walks off the spot: a few brisk steps straight away from
-// it, his own walk, whoever is playing him. (Once he is clear he is his own again)
-{
-  const scene0 = DIRECT;
-  DIRECT = (h, dt) => {
-    if (scene0(h, dt)) return true;
-    const l = STOCK.at;
-    if (!STOCK.hold || !l || !l.kind || h.clearOf === l) return false;
-    const o = offPlace(l, h.group.position);
-    if (o.d >= o.R) return false;
-    IN.x = o.dx;
-    IN.z = o.dz;
-    IN.walk = true;
-    IN.quick = 2;
-    IN.fire = false;
-    IN.at = null;
-    firing = false;
-    return true;
-  };
-}
 // Vishwamitra walks in a straight line to a spot, at his own walking pace; true once he is there
 function sageWalk(to, dt, pass) {
   const P = SG.at,
@@ -4254,13 +4234,16 @@ function waveUpdate(dt) {
         d.rng = best.r + (d.br ? 1.7 : 1.0);
       }
     }
-    // A wall between him and where he is going: he goes round it if he can (the pathfinder's doing). With no way round, or
-    // only a long one, he breaks it. He looks into it twice a second, and once set on a wall he stays on it until it is down
-    // or a brother comes for him. (Not those that fly, nor the stone-hurler, who throws over it)
+    // A wall between him and where he is going: he goes round it or breaks it, whichever is quicker for him and those with
+    // him (see wallInWay: the walkers of the wave within seven paces of him count as his band, and their blows with his).
+    // He looks into it twice a second, and once set on a wall he stays on it until it is down or a brother comes for him.
+    // (Not those that fly, nor the stone-hurler, who throws over it)
     if (d.wallT && (d.wallT.dead || foe)) d.wallT = null;
     if (!foe && !d.df && !d.st && !d.wallT && (d.wallCk = (d.wallCk === undefined ? Math.random() * 0.5 : d.wallCk) - dt) <= 0) {
       d.wallCk = 0.5;
-      d.wallT = wallInWay(P, d.to ? d.to.x : 0, d.to ? d.to.z : 0);
+      let dps = 0;
+      for (const o of W.live) if (!o.df && !o.st && !o.ar && Math.hypot(o.g.position.x - P.x, o.g.position.z - P.z) < 7) dps += (o.def.dmg[0] + o.def.dmg[1]) / 2 / o.def.swing;
+      d.wallT = wallInWay(P, d.to ? d.to.x : 0, d.to ? d.to.z : 0, d.def.speed, dps);
     }
     if (d.wallT && !d.stat) {
       d.stat = d.wallT;
@@ -4340,7 +4323,7 @@ for (const l of LAMPS) SITES.push({ x: l.x, y: l.y, z: l.z, cost: LAMP_COST, ope
 //     eight points beyond the outer of the two (RINGS, the third, is how far out they reach): an eight-pointed star, all triangles. The
 //     innermost ring runs inside the lamps, just clear of the four signs, and each lamp stands in a triangle of its own.
 //     Any length can be raised into a wall, so the ground can be shut, opened or wound as he likes. A longer length costs
-//     more. Walkers go round a wall; a demon with no way round, or only a long one, breaks it (see wallInWay, in statue.js)
+//     more. Walkers go round a wall; a demon breaks it when that is quicker than going round (see wallInWay, in statue.js)
 //   The dots are small circles, one in the middle of every triangle that has no lamp in it, and a guard can be stood on
 //     each: a mace-bearer, who holds what comes to him, or an archer on a pedestal, who shoots what comes in reach. Which of
 //     the two is chosen once a plinth has been built on the circle (see buildUpdate).
@@ -4351,7 +4334,10 @@ const PLACES = [],
   WALL_N = 8,
   GUARD = { kind: 'statue', cost: { statue: 5, tower: 5 }, name: { statue: 'Mace-bearer', tower: 'Archer' } },
   costOf = (l) => (l && l.cost) || LAMP_COST;
-PLACES.rings = new URLSearchParams(location.search).get('pattern') === 'rings';
+PLACES.pat = new URLSearchParams(location.search).get('pattern') || '';
+PLACES.rings = PLACES.pat === 'rings';
+PLACES.grid = PLACES.pat === 'grid';
+PLACES.two = PLACES.pat === 'two';
 {
   const LINE = new THREE.MeshBasicMaterial({ color: 0xf3ead6, transparent: true, opacity: 0.08, depthWrite: false }),
     // (a wall's ghost is a big pale slab, so it has its own, much fainter, shade of the ghost's colour)
@@ -4364,7 +4350,7 @@ PLACES.rings = new URLSearchParams(location.search).get('pattern') === 'rings';
         ghost = new THREE.Group(),
         q = { x, y, z, kind, cost, face: yaw, len, built: false, base, ghost };
       // (the ghost of what would stand there: the length of the wall, or the guard of either kind)
-      if (wall) add(ghost, new THREE.BoxGeometry(len, 1.4, 0.75), WGHOST, [0, 0.7, 0], [0, yaw, 0]);
+      if (wall) add(ghost, new THREE.BoxGeometry(len, 1.05, 0.22), WGHOST, [0, 0.52, 0], [0, yaw, 0]);
       // (a circle has no ghost of its own: the two guards' ghosts are shared, and brought to it. See buildUpdate)
       else q.pick = true;
       ghost.position.set(x, y, z);
@@ -4408,7 +4394,56 @@ PLACES.rings = new URLSearchParams(location.search).get('pattern') === 'rings';
         dotAt(...P(((RR[l] + RR[l + 1]) / 2) * (l ? 1 : Math.cos(e)), a + (l < 2 ? e : e / 2)));
       }
   }
-  for (let k = 0; k < 2 && !PLACES.rings; k++)
+  // A third, also for trying (level1.html?pattern=grid): a plain square grid, six paces to the square, laid over the ground
+  // between the court and the road. Every side of every square is a length of wall; every whole square has a circle for a
+  // guard in its middle. (The squares do not line up with the round court or the round road, so its edges are stepped)
+  if (PLACES.grid) {
+    const L = 6,
+      N = [-27, -21, -15, -9, -3, 3, 9, 15, 21, 27],
+      ok = (x, z) => Math.hypot(x, z) <= 28,
+      // (how near the fire the line from a to b comes)
+      near = (a, b) => {
+        const dx = b[0] - a[0],
+          dz = b[1] - a[1],
+          t = Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dz) / (dx * dx + dz * dz)));
+        return Math.hypot(a[0] + dx * t, a[1] + dz * t);
+      },
+      key = (a, b) => a + '|' + b,
+      have = new Set(),
+      list = [];
+    for (const x of N)
+      for (const z of N)
+        for (const [ex, ez] of [[x + L, z], [x, z + L]])
+          if (ok(x, z) && ok(ex, ez) && near([x, z], [ex, ez]) >= 13) list.push([[x, z], [ex, ez]]);
+    // (no line is left sticking out on its own: one whose end meets no other is taken away, until none is)
+    for (let again = true; again; ) {
+      again = false;
+      const deg = {};
+      for (const [a, b] of list) (deg[a] = (deg[a] || 0) + 1), (deg[b] = (deg[b] || 0) + 1);
+      for (let i = list.length - 1; i >= 0; i--)
+        if (deg[list[i][0]] < 2 || deg[list[i][1]] < 2) list.splice(i, 1), (again = true);
+    }
+    for (const [a, b] of list) {
+      have.add(key(a, b));
+      seg(a, b);
+    }
+    for (const x of N)
+      for (const z of N)
+        if (have.has(key([x, z], [x + L, z])) && have.has(key([x, z], [x, z + L])) && have.has(key([x + L, z], [x + L, z + L])) && have.has(key([x, z + L], [x + L, z + L])))
+          dotAt(x + L / 2, z + L / 2);
+  }
+  // And the plainest, also for trying (level1.html?pattern=two): two rings and nothing between them. The inner one is
+  // eight-sided, inside the lamps; the outer one sixteen-sided, most of the way to the road. A side is a wall or a gate.
+  // The lane between them has eight circles for guards, one at each quarter and half-quarter, beyond the lamps
+  if (PLACES.two) {
+    const RR = [13.5, 24],
+      e = Math.PI / 8,
+      P = (r, a) => [Math.sin(a) * r, Math.cos(a) * r];
+    for (let i = 0; i < 8; i++) seg(P(RR[0], e + i * 2 * e), P(RR[0], e + (i + 1) * 2 * e));
+    for (let i = 0; i < 16; i++) seg(P(RR[1], i * e), P(RR[1], (i + 1) * e));
+    for (let i = 0; i < 8; i++) dotAt(...P(19.6, i * 2 * e));
+  }
+  for (let k = 0; k < 2 && !PLACES.rings && !PLACES.grid && !PLACES.two; k++)
     for (let i = 0; i < WALL_N; i++) {
       const c = at(k, i);
       seg(c, at(k, i + 1));
@@ -4424,7 +4459,7 @@ PLACES.rings = new URLSearchParams(location.search).get('pattern') === 'rings';
   // Beyond the middle ring there is no third ring, only its points: one out from the middle of each side of the middle
   // ring, almost at the road, joined to that side's two corners. So the outline of the whole is an eight-pointed star, and
   // each point is a triangle with a guard's circle in it
-  for (let i = 0; i < WALL_N && !PLACES.rings; i++) {
+  for (let i = 0; i < WALL_N && !PLACES.rings && !PLACES.grid && !PLACES.two; i++) {
     const m = at(1, i),
       n = at(1, i + 1),
       b = [Math.sin((i + 0.5) * step) * RINGS[2], Math.cos((i + 0.5) * step) * RINGS[2]];
@@ -4465,18 +4500,27 @@ function wallCells() {
     of = [];
   for (const w of W)
     for (const sd of [1, -1]) pts.push([w.x + Math.sin(w.face) * 0.9 * sd, w.z + Math.cos(w.face) * 0.9 * sd]);
-  // (piece 0 is outside; the rest are numbered as they are found)
   // (looking out a hair to one side of straight, so as never to look exactly through a corner where lines meet)
   const out = pts.map(([x, z]) => {
     const k = 80 / Math.hypot(x, z);
     return !cut(x, z, (x * 0.9997 - z * 0.0245) * k, (z * 0.9997 + x * 0.0245) * k);
   });
-  let n = 1;
+  // (points that can see each other are joined, and so are points joined to the same point: a piece need not be one a
+  // man can see right across, like the lane between two rings. Every point outside is joined to the first such)
+  const up = pts.map((_, i) => i),
+    top = (i) => (up[i] === i ? i : (up[i] = top(up[i]))),
+    first = out.indexOf(true);
   pts.forEach(([x, z], i) => {
-    if (out[i]) return (of[i] = 0);
-    for (let j = 0; j < i; j++)
-      if (!out[j] && !cut(x, z, pts[j][0], pts[j][1])) return (of[i] = of[j]);
-    of[i] = n++;
+    if (out[i]) return (up[top(i)] = top(first));
+    for (let j = 0; j < i; j++) if (!out[j] && top(i) !== top(j) && !cut(x, z, pts[j][0], pts[j][1])) up[top(i)] = top(j);
+  });
+  // (piece 0 is outside; the rest are numbered as they are found)
+  const num = new Map([[top(first), 0]]);
+  let n = 1;
+  pts.forEach((_, i) => {
+    const t = top(i);
+    if (!num.has(t)) num.set(t, n++);
+    of[i] = num.get(t);
   });
   W.forEach((w, i) => ((w.ca = of[2 * i]), (w.cb = of[2 * i + 1])));
   PLACES.cells = n;
@@ -4498,7 +4542,7 @@ function wouldLock(w) {
   }
   return got < PLACES.cells;
 }
-// how a walker stands to a place that is being built on: d, how far he is from it (from the line of a wall, or the middle
+// how a walker stands to a place that has just been built on: d, how far he is from it (from the line of a wall, or the middle
 // of a circle); R, how far off is clear of it; and dx, dz, the way straight off it from where he is (if he is right on it,
 // the way the place faces: out from the fire)
 function offPlace(l, Q) {
@@ -4508,7 +4552,7 @@ function offPlace(l, Q) {
     dx = Q.x - l.x - ux * t,
     dz = Q.z - l.z - uz * t,
     d = Math.hypot(dx, dz);
-  return d < 0.01 ? { d, R: l.len ? 1.0 : 1.45, dx: Math.sin(l.face), dz: Math.cos(l.face) } : { d, R: l.len ? 1.0 : 1.45, dx: dx / d, dz: dz / d };
+  return d < 0.01 ? { d, R: l.len ? 0.8 : 1.45, dx: Math.sin(l.face), dz: Math.cos(l.face) } : { d, R: l.len ? 0.8 : 1.45, dx: dx / d, dz: dz / d };
 }
 // (the guard chosen for a plinth that was waiting: it stands there, and the plinth is part of it)
 function guardPick(l, kind) {
@@ -4524,9 +4568,21 @@ function guardPick(l, kind) {
   flash(tmpA.set(l.x, l.y + 0.2, l.z), 0xffd08a, 5);
   STOCK.at = null;
 }
+// Nothing moves a brother while he builds. Once the thing stands, anyone who was on the spot is put just clear of it, in
+// the dust of its going up
+function stepClear(l) {
+  for (const h of HEROES) {
+    const Q = h.group.position,
+      o = offPlace(l, Q);
+    if (o.d >= o.R) continue;
+    Q.x += o.dx * (o.R - o.d);
+    Q.z += o.dz * (o.R - o.d);
+  }
+}
 // (built: the wall or the guard stands where its mark was, in a burst of stone dust)
 function placeBuilt(q) {
   q.base.visible = false;
+  stepClear(q);
   if (q.kind === 'wall') {
     // (it goes up in dust along its whole length)
     q.S = makeWall(q.x, q.z, q.face, q.len);
@@ -4569,17 +4625,18 @@ function buildUpdate(dt) {
       return Math.hypot(P.x - l.x - ux * t, P.z - l.z - uz * t);
     },
     place = () => {
+      // (a line is his from a pace and a half off, a guard's circle from a little over two; where both are in reach, the
+      // one he is further into the reach of)
       let b = null,
-        bd = 2.4;
+        bd = 1;
       for (const l of PLACES) {
         if (l.built) continue;
-        // (a circle he is standing on comes before any line that ends there)
-        const d = l.len ? off(l) : off(l) < 1.3 ? off(l) - 2 : 9;
-        if (d < (l.len ? 1.5 : bd) && d < bd) (b = l), (bd = d);
+        const d = off(l) / (l.len ? 1.5 : 2.2);
+        if (d < bd) (b = l), (bd = d);
       }
       return b;
     };
-  // (a place he is in the middle of building stays his while he steps off it, though another may now be nearer)
+  // (a place he is in the middle of building stays his, though he drift and another become nearer)
   const mine = STOCK.hold && STOCK.at && STOCK.at.kind && !STOCK.at.built && !STOCK.at.wait && off(STOCK.at) < 2.4 ? STOCK.at : null;
   STOCK.at = (buildOpen() && !LOCK && !talking() && (LAMPS.find(by) || (PLACES.on && PLACES.line.visible && (mine || place())))) || null;
   // When every lamp stands, Rama standing on any of the four signs gets the same sign over his head, and Space held there
@@ -4687,20 +4744,6 @@ function buildUpdate(dt) {
     sg.lastChild.innerHTML = l.rite ? MOON_ICON : COST_HTML;
   }
   if (!l) STOCK.hold = false;
-  // While a wall or a plinth is going up, nobody stands where it will be. A brother who is on the spot when the hold begins
-  // walks off it (see DIRECT, where he is given the order), and the ring does not close until he has; one who is clear of
-  // it cannot walk on. (The place is still his: he is near enough to go on building)
-  if (STOCK.hold && l && l.kind)
-    for (const h of HEROES) {
-      const Q = h.group.position,
-        o = offPlace(l, Q);
-      if (o.d >= o.R) h.clearOf = l;
-      else if (h.clearOf === l) {
-        Q.x += o.dx * (o.R - o.d);
-        Q.z += o.dz * (o.R - o.d);
-      } else STOCK.k = Math.min(STOCK.k, 0.95);
-    }
-  else for (const h of HEROES) h.clearOf = null;
   STOCK.k = STOCK.hold ? Math.min(1, STOCK.k + dt / (l && l.rite ? RITE_T : HOLD_T)) : Math.max(0, STOCK.k - dt * 4);
   if (l && l.rite && STOCK.k >= 1) {
     STOCK.hold = false;
@@ -4717,6 +4760,7 @@ function buildUpdate(dt) {
     // (and it is in the way, as the guard on it will be)
     l.solid = { x: l.x, z: l.z, r: 0.95 };
     SOLIDS.push(l.solid);
+    stepClear(l);
     puff(tmpA.set(l.x, l.y + 0.5, l.z), 0xe6dccb, 24, 2.6, 0.6, 3, 0.4);
     flash(tmpA.set(l.x, l.y + 0.2, l.z), 0xffd08a, 5);
     STOCK.hold = false;
@@ -5387,11 +5431,13 @@ if (new URLSearchParams(location.search).has('dev')) {
   for (const [label, v] of [
     ['Triangles', ''],
     ['Rings', 'rings'],
+    ['Grid', 'grid'],
+    ['Two rings', 'two'],
   ]) {
     const o = document.createElement('option');
     o.textContent = label;
     o.value = v;
-    o.selected = PLACES.rings === !!v;
+    o.selected = PLACES.pat === v;
     pat.append(o);
   }
   for (const b of [sel, pat]) {

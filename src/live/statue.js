@@ -200,7 +200,7 @@ function statueHurt(S, n) {
   // (something that is not a statue but is broken the same way, a wall, takes the blow itself)
   if (S.hurt) return S.hurt(n);
   S.hp -= n;
-  puff(tmpA.set(S.x, S.y + 1.6, S.z), 0xcfc8b8, 8, 2.4, 0.35, 5, 0.12);
+  puff(tmpA.set(S.x, S.y + 1.6, S.z), 0xd9c98a, 8, 2.4, 0.35, 5, 0.12);
   if (S.hp > 0) return;
   // broken: the figure goes, the plinth stays, with what is left of him heaped on and about it
   S.dead = true;
@@ -471,25 +471,50 @@ function statuesUpdate(dt) {
 }
 
 // ---------- the wall ----------
-// What the masons raise besides guards: a length of wall, chest high, in the manner of the hermitage's own stonework.
-// It stands on a plinth course a little wider than itself; its face is two courses of large dressed sandstone blocks, close
-// in shade, with a band of red ochre (geru) painted along under the top; and along the top runs a rounded coping, a roll of
-// paler stone. Each end is a round post, a little taller than the wall, with a ring, a low dome and a bud on it: where
-// several walls meet their posts stand in the same place and read as one, so every corner of a design has its pillar.
-// It does nothing but stand in the way.
+// What is raised besides guards: a length of bamboo fence, such as a forest hermitage puts round its ground. A stout pole
+// at each end; between them a close row of upright canes, no two quite the same height or quite straight, golden and
+// greenish and dry; two rails of split bamboo along each face, low and high; and dark rope lashing the rails to the poles
+// and to a cane here and there. It is light, and looks it: something to turn a walker aside, not to stand against blows.
 // Whoever walks goes round it (it is a row of SOLIDS, so the pathfinder sees it); a demon who finds no way round, or only a
-// long one, breaks it instead (see wallInWay), and it comes down in a heap. makeWall(x, z, yaw, len): its middle, the way it
-// runs (yaw 0 runs along x), and how long it is
+// long one, breaks it instead (see wallInWay), and it goes down in a scatter of canes. makeWall(x, z, yaw, len): its middle,
+// the way it runs (yaw 0 runs along x), and how long it is
 const WALLS = [],
-  WALL = { hp: 520, h: 1.42, thick: 0.6, far: 4, mats: null };
+  WALL = { hp: 300, h: 1.1, thick: 0.2, mats: null };
+// (many small shapes as one: a fence is some forty canes, and forty fences would be far too many things to draw one by one)
+function mergeGeos(gs) {
+  let nv = 0,
+    ni = 0;
+  for (const g of gs) (nv += g.attributes.position.count), (ni += g.index.count);
+  const pos = new Float32Array(nv * 3),
+    nor = new Float32Array(nv * 3),
+    uv = new Float32Array(nv * 2),
+    idx = new Uint32Array(ni);
+  let v = 0,
+    i = 0;
+  for (const g of gs) {
+    pos.set(g.attributes.position.array, v * 3);
+    nor.set(g.attributes.normal.array, v * 3);
+    uv.set(g.attributes.uv.array, v * 2);
+    const a = g.index.array;
+    for (let k = 0; k < a.length; k++) idx[i + k] = a[k] + v;
+    i += a.length;
+    v += g.attributes.position.count;
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  out.setIndex(new THREE.BufferAttribute(idx, 1));
+  return out;
+}
 function makeWall(x, z, yaw = 0, len = 10) {
-  // (one set of stone for every wall)
+  // (one set of colours for every fence: three of cane, and the rope)
   const M =
       WALL.mats ||
       (WALL.mats = {
-        st: [toon(0xc6b086, { rim: 0.16 }), toon(0xbba478, { rim: 0.15 }), toon(0x9c8a6c, { rim: 0.12 })],
-        cope: toon(0xe2d6ba, { rim: 0.2 }),
-        geru: toon(0xb4553c, { rim: 0.12 }),
+        st: [toon(0xd2b96a, { rim: 0.18 }), toon(0xb9a252, { rim: 0.16 }), toon(0xa9a85e, { rim: 0.16 })],
+        rope: toon(0x5e4326, { rim: 0.08 }),
       }),
     G = new THREE.Group(),
     top = new THREE.Group(),
@@ -497,41 +522,43 @@ function makeWall(x, z, yaw = 0, len = 10) {
     ux = Math.cos(yaw),
     uz = -Math.sin(yaw),
     solids = [],
-    // (the wall itself runs between its two posts)
-    run = len - 0.7,
-    shade = (m) => ((m.castShadow = m.receiveShadow = true), m);
+    run = len - 0.3,
+    // (a number between 0 and 1 that is always the same for the same cane of the same fence)
+    rnd = (i, k) => Math.abs(Math.sin(i * 12.9898 + k * 78.233 + x * 3.7 + z * 1.3) * 43758.5453) % 1,
+    // an upright cane: how thick, how tall, where along the fence, how far to one face, and how it leans
+    cane = (r, h, at, off, lean, tilt) => new THREE.CylinderGeometry(r * 0.82, r, h, 6).translate(0, h / 2, 0).rotateZ(lean).rotateX(tilt).translate(at, 0, off),
+    parts = [[], [], []],
+    rails = [],
+    ropes = [],
+    ring = (at, y, r) => ropes.push(new THREE.CylinderGeometry(r, r, 0.07, 8).translate(at, y, 0));
   G.position.set(x, groundY(x, z), z);
   G.rotation.y = yaw;
   G.add(top);
-  // the plinth course
-  shade(add(top, new THREE.BoxGeometry(run, 0.2, WALL.thick + 0.2), st[2], [0, 0.1, 0]));
-  // the face: two courses of large blocks, the joints of the upper set over the middles of the lower, each block a hair
-  // prouder or shyer than its neighbour
-  for (let c = 0; c < 2; c++) {
-    let at = -run / 2 - (c ? 0.9 : 0);
-    for (let i = 0; at < run / 2; i++) {
-      const w0 = 1.7 + 0.35 * Math.abs(Math.sin(i * 12.9898 + c * 78.233 + x)),
-        a = Math.max(at, -run / 2),
-        b = Math.min(at + w0, run / 2);
-      at += w0;
-      if (b - a < 0.12) continue;
-      shade(add(top, new THREE.BoxGeometry(b - a - 0.025, 0.45, WALL.thick + 0.03 * Math.sin(i * 3.1 + c)), st[(i + c) % 2], [(a + b) / 2, 0.425 + c * 0.455, 0]));
-    }
+  // the row of canes
+  const n = Math.max(2, Math.round(run / 0.3));
+  for (let i = 0; i <= n; i++) {
+    const at = -run / 2 + (run * i) / n + (rnd(i, 1) - 0.5) * 0.06,
+      h = 0.92 + 0.3 * rnd(i, 2);
+    parts[Math.floor(rnd(i, 3) * 3)].push(cane(0.05 + 0.012 * rnd(i, 4), h, at, (rnd(i, 5) - 0.5) * 0.04, (rnd(i, 6) - 0.5) * 0.09, (rnd(i, 7) - 0.5) * 0.07));
+    // (a lashing on about one cane in four, at each rail)
+    if (i % 4 === 2) ring(at, 0.36, 0.085), ring(at, 0.82, 0.085);
   }
-  // the band of red ochre under the top, and the rounded coping along it
-  add(top, new THREE.BoxGeometry(run, 0.17, WALL.thick + 0.035), M.geru, [0, 0.9, 0]);
-  const cope = shade(cyl(top, 0.36, 0.36, run, M.cope, [0, 1.1, 0]));
-  cope.rotation.z = Math.PI / 2;
-  // the two posts: a round shaft on a foot, a ring of ochre, a low dome and a bud
+  // the pole at each end, stouter and taller, bound twice
   for (const e of [-1, 1]) {
     const px = (e * len) / 2;
-    shade(cyl(top, 0.52, 0.56, 0.2, st[2], [px, 0.1, 0]));
-    shade(cyl(top, 0.42, 0.46, 1.4, st[0], [px, 0.9, 0]));
-    cyl(top, 0.5, 0.5, 0.16, M.geru, [px, 1.6, 0]);
-    shade(cyl(top, 0.54, 0.46, 0.1, M.cope, [px, 1.73, 0]));
-    const dome = shade(sph(top, 0.4, M.cope, [px, 1.78, 0]));
-    dome.scale.y = 0.6;
-    shade(add(top, new THREE.ConeGeometry(0.11, 0.3, 10), M.cope, [px, 2.1, 0]));
+    parts[0].push(cane(0.1, 1.38, px, 0, 0, 0));
+    ring(px, 0.36, 0.13);
+    ring(px, 0.82, 0.13);
+    ring(px, 1.3, 0.11);
+  }
+  // the rails: a split cane along each face, low and high
+  for (const y of [0.36, 0.82])
+    for (const f of [-1, 1]) rails.push(new THREE.CylinderGeometry(0.035, 0.035, len, 6).rotateZ(Math.PI / 2).translate(0, y, f * 0.075));
+  for (const [gs, m] of [[parts[0], st[0]], [parts[1], st[1]], [parts[2], st[2]], [rails, st[1]], [ropes, M.rope]]) {
+    if (!gs.length) continue;
+    const mesh = new THREE.Mesh(mergeGeos(gs), m);
+    mesh.castShadow = mesh.receiveShadow = true;
+    top.add(mesh);
   }
   scene.add(G);
   // (in the way of everything that walks: a row of small rounds along it)
@@ -548,38 +575,33 @@ function makeWall(x, z, yaw = 0, len = 10) {
 function wallHurt(W, n, px, pz) {
   if (W.dead) return;
   W.hp -= n;
-  puff(tmpA.set(px === undefined ? W.x : px, W.y + 0.9, pz === undefined ? W.z : pz), 0xcfc8b8, 8, 2.4, 0.35, 5, 0.12);
+  puff(tmpA.set(px === undefined ? W.x : px, W.y + 0.9, pz === undefined ? W.z : pz), 0xd9c98a, 8, 2.4, 0.35, 5, 0.12);
   if (W.hp > 0) return;
   W.dead = true;
   W.G.remove(W.top);
   for (const q of W.solids) SOLIDS.splice(SOLIDS.indexOf(q), 1);
-  // down: a low scatter of blocks along where it stood
+  // down: a scatter of broken canes lying along where it stood
   for (let i = 0; i < Math.round(W.len * 1.6); i++) {
     const t = (i / (W.len * 1.6) - 0.5) * W.len,
-      w = 0.26 + (i % 4) * 0.09;
-    add(W.G, new THREE.BoxGeometry(w * 1.5, w, w), W.st[i % 3], [t + 0.2 * Math.sin(i * 3.3), w / 2, Math.sin(i * 1.9) * 0.9], [i * 0.9, i * 1.7, i * 0.5]).castShadow = true;
+      w = 0.45 + (i % 4) * 0.16;
+    add(W.G, new THREE.CylinderGeometry(0.045, 0.05, w, 6), W.st[i % 3], [t + 0.2 * Math.sin(i * 3.3), 0.05, Math.sin(i * 1.9) * 0.8], [Math.PI / 2, 0, i * 1.7]).castShadow = true;
   }
   for (let t = -W.len / 2; t <= W.len / 2; t += 1.5) {
-    puff(tmpA.set(W.x + W.ux * t, W.y + 0.8, W.z + W.uz * t), 0xcfc8b8, 14, 3.4, 0.8, 4, 0.5);
+    puff(tmpA.set(W.x + W.ux * t, W.y + 0.8, W.z + W.uz * t), 0xd9c98a, 14, 3.4, 0.8, 4, 0.5);
   }
 }
-// Is a wall what stands between a walker at P and where he is going (tx, tz), with no reasonable way round it? If the
-// straight line is open, or the way round is no more than WALL.far times the straight one (four times, and six paces: a maze is a long way round by design), no:
-// he goes round. Otherwise the nearest standing wall that the straight line crosses is his to break, and what comes back is
-// the spot on his side of it where he will stand to do it, made to look like a statue to the code that deals blows
-// ({ x, z, r, dead, hurt }); or null
-function wallInWay(P, tx, tz) {
+// Is a wall what stands between a walker at P and where he is going (tx, tz), and is he better off breaking it than going
+// round? He weighs the two as time. Going round costs him the extra ground, at his pace (speed). Breaking through costs
+// what the wall has left, at the rate he and those with him can knock it down (dps: his own blows and those of every
+// walker of his kind close by), and a moment to set about it. So one demon alone will usually walk a fair way round sooner
+// than hack at a fence, and a band of them will go straight through it; and with no way round at all, anyone breaks it.
+// If the straight line is open, no wall is in question. What comes back is the spot on his side of the wall where he will
+// stand to break it, made to look like a statue to the code that deals blows ({ x, z, r, dead, hurt }); or null
+function wallInWay(P, tx, tz, speed = 2.6, dps = 36) {
   if (!WALLS.some((w) => !w.dead)) return null;
   navFresh();
   if (navClear(P.x, P.z, tx, tz, 2)) return null;
-  const g = navOpen(navCell(tx, tz)),
-    s = navOpen(navCell(P.x, P.z)),
-    straight = Math.hypot(tx - P.x, tz - P.z);
-  if (g >= 0 && s >= 0) {
-    const d = navField(g).d[s];
-    // (WALL.far: how many times the straight way the way round may be before he would sooner break through)
-    if (d !== 65535 && d / 2 < straight * WALL.far + 6) return null;
-  }
+  const straight = Math.hypot(tx - P.x, tz - P.z);
   let best = null,
     bt = 2;
   const dx = tx - P.x,
@@ -599,6 +621,13 @@ function wallInWay(P, tx, tz) {
     }
   }
   if (!best) return null;
+  // (the way round, if there is one: is it quicker than breaking this wall?)
+  const g = navOpen(navCell(tx, tz)),
+    c = navOpen(navCell(P.x, P.z));
+  if (g >= 0 && c >= 0) {
+    const d = navField(g).d[c];
+    if (d !== 65535 && (d / 2 - straight) / speed <= best.hp / Math.max(1, dps) + 1) return null;
+  }
   const back = 0.95 / (straight || 1),
     T = { x: P.x + dx * (bt - back), z: P.z + dz * (bt - back), r: 0.4, w: best, hurt: (n) => wallHurt(best, n, T.x, T.z) };
   Object.defineProperty(T, 'dead', { get: () => best.dead });
