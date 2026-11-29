@@ -2804,6 +2804,37 @@ function arriveUpdate(dt) {
   }
 }
 
+// ---------- a brother brought down ----------
+// A brother whose health is gone is not dead (these two cannot be, here), but he is out of the fight: he sinks to the
+// ground where he stands and can do nothing for a while (DOWN_T), and the demons leave him be. Then he gets up with half
+// his health. The fire is what is lost in this level; a brother down is time lost guarding it.
+const DOWN_T = 10;
+{
+  const dir0 = DIRECT;
+  DIRECT = (h, dt) => {
+    if (h.hp !== undefined && h.hp <= 0 && !(h.downT > 0)) {
+      h.downT = DOWN_T;
+      puff(tmpA.copy(h.group.position).setY(h.group.position.y + 1), 0xd9483a, 24, 2.4, 0.5, 2, 0.4);
+    }
+    if (h.downT > 0) {
+      h.downT -= dt;
+      IN.x = IN.z = 0;
+      IN.walk = IN.fire = false;
+      IN.at = null;
+      firing = false;
+      namaste = false;
+      move = 'sit';
+      if (h.downT <= 0) {
+        h.hp = Math.round(h.hpMax * 0.5);
+        move = 'idle';
+        flash(tmpA.copy(h.group.position).setY(h.group.position.y + 1.2), 0xffe2a8, 10);
+        puff(tmpA, 0xffe2a8, 24, 2.2, 0.5, -1, 0.5);
+      }
+      return true;
+    }
+    return dir0(h, dt);
+  };
+}
 // ---------- the minimap ----------
 // A small map of the level in the bottom right corner, north at the top, in the manner of the old strategy games.
 // It appears once Vishwamitra has had his say. The ground, trees, rivers, road, pond, houses and altar are painted once;
@@ -4131,7 +4162,7 @@ function waveDemon(kind, a) {
     r = WAVE_R + R(-2, 2),
     N = nightOf(dayN());
   // (a later night's demons are of its rank: see rankUp, in nights.js)
-  SPAWN_K = N.hp >= 4 ? 1.12 : N.hp >= 2 ? 1.06 : 1;
+  SPAWN_K = N.hp >= 3 ? 1.12 : N.hp >= 2 ? 1.06 : 1;
   const d = spawn(0, kind, V3(Math.cos(b) * r, 0, Math.sin(b) * r));
   SPAWN_K = 1;
   if (!d) return;
@@ -4159,7 +4190,7 @@ function waveDemon(kind, a) {
         lampOut(l);
         puff(tmpA, 0x77726c, 22, 1.4, 1.2, -0.8, 0.3);
       }
-    } else if (Math.hypot(P.x, P.z) < d.rng + 1) fireHurt(d.br ? 6 : d.rn ? (d.threw ? 4 : 0.6) : d.pi ? 1 : 1.5);
+    } else if (Math.hypot(P.x, P.z) < d.rng + 1) fireHurt(d.boss ? 4 : d.br ? 6 : d.rn ? (d.threw ? 4 : 0.6) : d.pi ? 1 : 1.5);
   };
   // where one of his boulders comes down (a stone-hurler's only): any lit lamp under it takes two blows, and the altar's
   // fire, if it is that, a heavy one
@@ -4173,7 +4204,7 @@ function waveDemon(kind, a) {
           puff(tmpA, 0x77726c, 22, 1.4, 1.2, -0.8, 0.3);
         }
       }
-    if (Math.hypot(x, z) < 2.6) fireHurt(5);
+    if (Math.hypot(x, z) < 2.6) fireHurt(d.boss ? 3 : 5);
   };
   WAVE.live.push(d);
 }

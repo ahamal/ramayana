@@ -13,9 +13,9 @@
 //             the Manavastra, and only that, ends it: it takes him up and throws him a hundred yojanas, into the sea.
 // Each is built from the demons' own body (the brute's for the first two, the archer's for Maricha), in his own colours, with
 // what is his alone added at the head. (This file comes after the enemies. A page calls bossesUpdate each frame.)
-FOES.tataka = { hp: 8000, dmg: [130, 160], speed: 1.9, reach: 6.0, swing: 1.9, radius: 1.1, mass: 40, aimY: 2.6, barY: 3.6 };
-FOES.subahu = { hp: 18000, dmg: [110, 140], speed: 2.4, reach: 6.0, swing: 1.6, radius: 0.9, mass: 24, aimY: 2.1, barY: 3.6 };
-FOES.maricha = { hp: 13000, dmg: [40, 52], speed: 3.4, reach: 13, swing: 1.5, radius: 0.45, mass: 3, aimY: 1.4, barY: 2.2 };
+FOES.tataka = { hp: 6500, dmg: [130, 160], speed: 1.7, reach: 6.0, swing: 1.9, radius: 1.1, mass: 40, aimY: 2.6, barY: 3.6 };
+FOES.subahu = { hp: 30000, dmg: [110, 140], speed: 2.4, reach: 6.0, swing: 1.6, radius: 0.9, mass: 24, aimY: 2.1, barY: 3.6 };
+FOES.maricha = { hp: 18000, dmg: [40, 52], speed: 3.4, reach: 13, swing: 1.5, radius: 0.45, mass: 3, aimY: 1.4, barY: 2.2 };
 const bR = (a, b) => a + Math.random() * (b - a),
   BOSS_M = {},
   bossMat = (k, c, o) => BOSS_M[k] || (BOSS_M[k] = toon(c, o)),
@@ -164,10 +164,10 @@ const BOSS_AI = {
     // the rain of blood on the altar
     B.rain -= dt;
     if (B.rain <= 0) {
-      B.rain = 9;
+      B.rain = 7;
       B.fx = 2.2;
       bossSay('Subahu rains blood on the altar. The fire is fouled while he lives.', 6);
-      if (typeof fireHurt === 'function') fireHurt(4);
+      if (typeof fireHurt === 'function') fireHurt(6);
     }
     if (B.fx > 0) {
       B.fx -= dt;

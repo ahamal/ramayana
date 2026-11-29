@@ -7,9 +7,11 @@
 //   night 1   one side at a time: foot soldiers, pishachas, runners, a brute to end
 //   night 2   two opposite sides together, and the first archers
 //   night 3   a short host, then Tataka from the other side
-//   night 4   three sides: defilers over the walls, stone-hurlers beyond the guards' reach. Everything at rank II
-//   night 5   all four sides, the longest, the brutes in pairs. Rank II
-//   night 6   the host at rank III, then Subahu and Maricha together
+//   night 4   three sides: defilers over the walls, stone-hurlers beyond the guards' reach. Everything 2.4 times as strong
+//   night 5   all four sides, the longest, the brutes in pairs. 2.3 times
+//   night 6   the host 3.8 times as strong, then Subahu and Maricha together
+// (those figures were set by trials of the whole campaign with nobody at the keys: see tools/sim.js. At 2, nothing reached
+// the fire on night 5; at 2.7 the fire went out. They are where a trial loses some of the fire and no more)
 // Rank: `hp` multiplies a demon's health and `dmg` what his blows do (less steeply, or the brothers could not stand a blow).
 const NIGHTS = [
   {
@@ -49,7 +51,7 @@ const NIGHTS = [
   },
   {
     name: 'Filth from the sky',
-    hp: 2,
+    hp: 2.4,
     dmg: 1.5,
     waves: [
       [['grunt', 4, 0, 0], ['grunt', 4, 1, 2], ['defiler', 2, 2, 4]],
@@ -62,8 +64,8 @@ const NIGHTS = [
   },
   {
     name: 'The long night',
-    hp: 2,
-    dmg: 1.5,
+    hp: 2.3,
+    dmg: 1.55,
     waves: [
       [['grunt', 5, 0, 0], ['grunt', 5, 2, 0], ['pish', 5, 1, 3], ['pish', 5, 3, 3]],
       [['archer', 3, 0, 0], ['archer', 3, 2, 0], ['runner', 3, 1, 0], ['runner', 3, 3, 0], ['brute', 1, 0, 5], ['brute', 1, 2, 5]],
@@ -76,8 +78,8 @@ const NIGHTS = [
   },
   {
     name: 'The sixth night',
-    hp: 4,
-    dmg: 2,
+    hp: 3.8,
+    dmg: 1.9,
     waves: [
       [['grunt', 4, 0, 0], ['grunt', 4, 1, 0], ['grunt', 4, 2, 0], ['grunt', 4, 3, 0], ['pish', 6, 0, 4], ['pish', 6, 2, 4]],
       [['archer', 3, 1, 0], ['archer', 3, 3, 0], ['defiler', 4, 0, 2], ['brute', 1, 0, 4], ['brute', 1, 2, 4], ['hurler', 2, 2, 5]],
@@ -101,7 +103,7 @@ function rankUp(d, hp, dmg) {
   // (his health is set when he first moves: see the enemies)
   d.hpK = hp;
   d.dmgK = dmg;
-  d.rank = hp >= 4 ? 3 : hp >= 2 ? 2 : 1;
+  d.rank = hp >= 3 ? 3 : hp >= 2 ? 2 : 1;
   if (d.rank < 2 || !d.mats) return;
   for (const m of d.mats)
     if (m.color && m.emissive) {
