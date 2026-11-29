@@ -4220,6 +4220,8 @@ function waveUpdate(dt) {
       W.a0 = Math.random() * 6.283;
       W.st = 'lull';
       W.t = 4;
+      // (which night this is, said once as it begins)
+      W.msg = `Night ${Math.min(dayN(), LAST_NIGHT)} of ${LAST_NIGHT} · ${nightOf(dayN()).name}`;
     }
     return;
   }
@@ -5325,6 +5327,11 @@ let shown = 0,
       for (let d = 3; d <= dayN(); d++) POWER.merit += DAWN.merit[d];
       // (after the fire astra, which this start gives a little further on)
       if (dayN() >= 4) setTimeout(() => giveAstra(2), 0);
+      if (dayN() >= 6)
+        setTimeout(() => {
+          POWER.lvl[P_MAN] = Math.max(1, POWER.lvl[P_MAN]);
+          giveAstra(3);
+        }, 0);
       POWER.auto = true;
     }
     if (skip !== 'rescue') {

@@ -1293,6 +1293,8 @@ function gruntUpdate(dt) {
       d.wasFlung = false;
       // (thrown out of the fight: in a level that says so he does not come back from it)
       d.hp = typeof FLUNG_DIES !== 'undefined' && FLUNG_DIES ? 0 : d.hp0;
+      // (and that ends even one who cannot be killed)
+      d.gone = d.hp <= 0;
       d.char = 0;
     }
     if (!d.dead && !d.flung) {
@@ -1301,7 +1303,7 @@ function gruntUpdate(dt) {
         d.hp -= d.dmg != null ? d.dmg : d.vel.length() > 6 ? 150 : 50;
         d.dmg = null;
         // (one who cannot be killed is brought to nothing and only reels: see Maricha, in bosses.js)
-        if (d.undying && d.hp < 1) {
+        if (d.undying && !d.gone && d.hp < 1) {
           d.hp = 1;
           d.down = true;
         }
@@ -1328,7 +1330,7 @@ function gruntUpdate(dt) {
       if (d.char > 0.7) {
         if (d.boss || d.br || d.rank > 1) d.hp -= (d.boss === 'subahu' ? 520 : 260) * dt;
         else d.hp = 0;
-        if (d.undying && d.hp < 1) {
+        if (d.undying && !d.gone && d.hp < 1) {
           d.hp = 1;
           d.down = true;
         }

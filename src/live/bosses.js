@@ -184,7 +184,7 @@ const BOSS_AI = {
       d.slowK = (d.slowK || 1) * 0.3;
       if (!B.told) {
         B.told = true;
-        bossSay('Maricha will not die. Only the Manavastra can end it.', 12);
+        bossSay('Maricha will not die. Only the Manavastra can end it: press 4.', 12);
       }
       if (Math.random() < dt * 8) puff(tmpA.set(P.x + bR(-0.4, 0.4), P.y + bR(0.4, 1.8), P.z + bR(-0.4, 0.4)), 0xbfe6ff, 1, 0.6, 0.5, -1, 0.2);
       return;
