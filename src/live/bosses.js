@@ -196,6 +196,11 @@ const BOSS_AI = {
       const a = Math.random() * 6.283,
         r = 17 + Math.random() * 8;
       P.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+      // (onto open ground: never into a wall or a house)
+      if (typeof navOpen === 'function' && NAV.wall) {
+        const c = navOpen(navCell(P.x, P.z));
+        if (c >= 0) P.set(NAV.x0 + (c % NAV.w) + 0.5, 0, NAV.z0 + (c - (c % NAV.w)) / NAV.w + 0.5);
+      }
       puff(tmpA.set(P.x, 1.2, P.z), 0xe8c060, 30, 3, 0.6, 0, 0.4);
       ring(tmpA.setY(0.08), 1.4, 0xe8c060, 0.5);
     }
@@ -213,6 +218,10 @@ const BOSS_AI = {
         k.hpK = 1 / FOES.maricha.hp;
         k.dmgK = 0.3;
         k.g.position.set(P.x + Math.cos(a) * 4, 0, P.z + Math.sin(a) * 4);
+        if (typeof navOpen === 'function' && NAV.wall) {
+          const c = navOpen(navCell(k.g.position.x, k.g.position.z));
+          if (c >= 0) k.g.position.set(NAV.x0 + (c % NAV.w) + 0.5, 0, NAV.z0 + (c - (c % NAV.w)) / NAV.w + 0.5);
+        }
         puff(tmpA.set(k.g.position.x, 1.2, k.g.position.z), 0xe8c060, 24, 3, 0.6, 0, 0.4);
         B.kids.push(k);
       }

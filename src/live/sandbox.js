@@ -93,11 +93,12 @@ $('summon').onclick = (e) => {
     // (a guard statue: set down a little way out from the fire, on the side the camera is on, facing outward; each new
     // one a step further round)
     const a = 0.5 + STATUES.length * 0.9;
-    makeStatue(Math.sin(a) * 9.5, Math.cos(a) * 9.5, a);
+    // (each one a level higher than the last, so all three can be seen side by side)
+    makeStatue(Math.sin(a) * 9.5, Math.cos(a) * 9.5, a, 1 + (STATUES.length % 3));
   } else if (k === 'tower') {
     // (an archer statue: further out, and round the other way)
     const a = -0.6 - STATUES.length * 0.9;
-    makeTower(Math.sin(a) * 12, Math.cos(a) * 12, a);
+    makeTower(Math.sin(a) * 12, Math.cos(a) * 12, a, 1 + (STATUES.length % 3));
   } else if (k) summon(k);
 };
 let fpsN = 0,
