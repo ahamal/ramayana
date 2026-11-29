@@ -97,8 +97,9 @@ const DAWN = { wood: 12, stone: 4, offer: [0, 0, 0, 8, 32, 80, 176], merit: [0, 
 // A demon of a later night: stronger by the night's rank, a little bigger, and darker, with a dull red in him
 let SPAWN_K = 1;
 function rankUp(d, hp, dmg) {
-  if (!d || d.hp === undefined) return;
-  d.hp = d.hp0 = Math.round(d.hp0 * hp);
+  if (!d) return;
+  // (his health is set when he first moves: see the enemies)
+  d.hpK = hp;
   d.dmgK = dmg;
   d.rank = hp >= 4 ? 3 : hp >= 2 ? 2 : 1;
   if (d.rank < 2 || !d.mats) return;

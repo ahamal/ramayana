@@ -993,7 +993,8 @@ function shove(p, r, power) {
   }
 }
 function fling(d, dir, sp, up) {
-  if (d.br) {
+  // (nor can one of the great ones be thrown, unless he has been brought to nothing first)
+  if (d.br || (d.boss && !d.down)) {
     d.wob = 1;
     d.pw = -1;
     return;

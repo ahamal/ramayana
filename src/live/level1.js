@@ -4076,6 +4076,7 @@ function nightArrow(dt) {
 function nightUpdate(dt) {
   nightArrow(dt);
   waveUpdate(dt);
+  bossesUpdate(dt);
   // (the day goes at the arrow's burst, and comes back the same way at dawn)
   // The night is over and the day is all the way back: it is the next day. Everything about the night is put back as it was
   // before the first, so that another can be called; and on the second morning the two far camps are there
@@ -4135,6 +4136,7 @@ function waveDemon(kind, a) {
   SPAWN_K = 1;
   if (!d) return;
   d.wave = true;
+  // (the great ones are what they are on whichever night they come)
   if (!d.boss) rankUp(d, N.hp, N.dmg);
   d.g.rotation.y = Math.atan2(-d.g.position.x, -d.g.position.z);
   // the moment a blow of his lands: on the brother he is fighting, on the lamp he is at, or on the fire

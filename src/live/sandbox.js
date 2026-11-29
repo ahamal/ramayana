@@ -116,6 +116,7 @@ function frame(now) {
   shotsUpdate(dt);
   worldUpdate(dt);
   statuesUpdate(dt);
+  bossesUpdate(dt);
   hearthUpdate(dt);
   if (DARK_ON.k !== (DARK_ON.on ? 1 : 0)) {
     DARK_ON.k = Math.max(0, Math.min(1, DARK_ON.k + ((DARK_ON.on ? 1 : -1) * dt) / 2));

@@ -57,10 +57,11 @@ function makeGrunt(d, seed) {
     ar = !!d.ar,
     rn = !!d.rn,
     st = !!d.st,
-    skinC = br ? [0x2f4f8f, 0x35467f, 0x2a5a86][vr[0]] : ar ? 0x5c4450 : rn ? 0xb8862c : st ? 0x8c6548 : 0x4b3f5c,
+    // (one of the great ones has his own colours: d.look, set by his maker in bosses.js)
+    skinC = d.look ? d.look.skin : br ? [0x2f4f8f, 0x35467f, 0x2a5a86][vr[0]] : ar ? 0x5c4450 : rn ? 0xb8862c : st ? 0x8c6548 : 0x4b3f5c,
     skin = toon(skinC, { vertexColors: true, rim: 0.45 }),
     sk = toon(skinC, { rim: 0.45 }),
-    cloth = toon(br ? [0xb5601a, 0x8f1f1a, 0x9a7a1e, 0x1f5a55][vr[1]] : ar ? 0x74201c : rn ? 0x2c2622 : st ? 0x3d2c1f : 0x5a1410, { vertexColors: true }),
+    cloth = toon(d.look ? d.look.cloth : br ? [0xb5601a, 0x8f1f1a, 0x9a7a1e, 0x1f5a55][vr[1]] : ar ? 0x74201c : rn ? 0x2c2622 : st ? 0x3d2c1f : 0x5a1410, { vertexColors: true }),
     iron = toon(0x2c2a30, { rim: 0.5 }),
     boneC = toon(0xd8cdb0, { rim: 0.4 }),
     hairC = toon(0x16101c, { rim: 0.25 }),
@@ -152,6 +153,7 @@ function makeGrunt(d, seed) {
         }
   }
   const head = R.on('head', new THREE.Group(), [0, 1.715, 0.012]);
+  d.headG = head;
   sph(head, 0.125, sk, [0, 0, 0], [1.05, 1, 1.05]);
   sph(head, 0.105, sk, [0, -0.085, 0.03], [1.12, 0.8, 1.05]);
   add(head, new THREE.BoxGeometry(0.19, 0.04, 0.06), sk, [0, 0.032, 0.098], [0.25, 0, 0]);
@@ -1271,7 +1273,8 @@ function gruntUpdate(dt) {
       g = d.g,
       R = d.rig.group;
     if (d.hp === undefined) {
-      d.hp0 = d.hp = d.def.hp;
+      // (d.hpK: a later night's rank, or a likeness that a touch dispels)
+      d.hp0 = d.hp = Math.max(1, Math.round(d.def.hp * (d.hpK || 1)));
       d.rng = d.def.reach + (d.pi ? (d.seed % 1) * 0.8 : d.df ? (d.seed % 1) * 0.6 : d.ar ? (d.seed % 1) * 3 : 0);
       d.pw = 0;
       d.wW = 0;
@@ -1297,6 +1300,11 @@ function gruntUpdate(dt) {
         // an arrow brings the damage of the brother who loosed it; any other blow (an astra's blast, being thrown) a set amount
         d.hp -= d.dmg != null ? d.dmg : d.vel.length() > 6 ? 150 : 50;
         d.dmg = null;
+        // (one who cannot be killed is brought to nothing and only reels: see Maricha, in bosses.js)
+        if (d.undying && d.hp < 1) {
+          d.hp = 1;
+          d.down = true;
+        }
         // a brute that is hurt may lose his temper (see rageOn)
         if (d.br && !d.rage && !d.rageCd && Math.random() < 0.3) rageOn(d);
         const fl = Math.floor(d.at),
@@ -1315,7 +1323,16 @@ function gruntUpdate(dt) {
           d.hitch = d.br ? 0.06 : 0.12;
         }
       }
-      if (d.char > 0.7) d.hp = 0;
+      // (burnt through: an ordinary demon is done for. The strong ones, of a later night or great in themselves, burn
+      // instead, fast; and Subahu, whose bane fire is, twice as fast)
+      if (d.char > 0.7) {
+        if (d.boss || d.br || d.rank > 1) d.hp -= (d.boss === 'subahu' ? 520 : 260) * dt;
+        else d.hp = 0;
+        if (d.undying && d.hp < 1) {
+          d.hp = 1;
+          d.down = true;
+        }
+      }
       if (d.hp <= 0) {
         d.dead = 0.0001;
         d.vel.multiplyScalar(0.4);
