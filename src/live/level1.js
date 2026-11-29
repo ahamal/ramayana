@@ -1975,7 +1975,7 @@ function campUpdate(dt) {
             ]
           : [
               { who: 'Brahmin', face: f[0], text: 'The pot was already on the fire. Another hour and you would have found bones.' },
-              { who: 'Old brahmin', face: f[1], text: 'Live long, sons of Dasharatha. We will sit at the sage’s fire and chant till dawn. But first, a blessing on your bow. Choose.' },
+              { who: 'Old brahmin', face: f[1], text: 'Live long, sons of Dasharatha. We will sit at the sage’s fire and chant till dawn, and what our chanting earns is yours. Take the first of it now.' },
               { who: 'Rama', face: photo(RAMA), text: 'Go to Vishwamitra. Keep the rite. We will keep the night.' },
               { who: 'Brahmins', face: f[f.length - 1], text: 'Jai Shree Ram!' },
             ],
@@ -1989,11 +1989,16 @@ function campUpdate(dt) {
               coinToCounter(tmpB.set(q.x, q.y + 1.2, q.z), 1, i * 0.07);
             }
           } else
-            // the brahmins' blessing: one of three, his to choose (the level stays held until he has)
-            boonPick(() => {
-              LOCK = false;
-              c.rescued = true;
-            });
+            // the brahmins open the brothers' powers and give the first merit: the powers' screen comes up, and the level
+            // stays held until it is put away
+            {
+              POWER.open = true;
+              POWER.merit += 1;
+              powersShow(() => {
+                LOCK = false;
+                c.rescued = true;
+              });
+            }
         },
       );
     }
@@ -2571,6 +2576,10 @@ function orderUpdate() {
   }
 }
 
+addEventListener('keydown', (e) => e.code === 'KeyP' && !e.repeat && POWER.open && !POWER.el && !LOCK && !talking() && !GUARD.pause && powersShow());
+// (what is flung by the Manavastra does not come back: see the enemies)
+const FLUNG_DIES = true;
+powersInit();
 // ---------- arriving at the hermitage ----------
 // When the brother you are playing comes near the altar with no enemy about, the scene takes over:
 // Each step is named for who is doing what, so no two can be mistaken for each other:
@@ -3117,6 +3126,7 @@ function sceneryUpdate(dt) {
   campUpdate(dt);
   arriveUpdate(dt);
   orderUpdate();
+  powersUpdate(dt);
   astraFx(dt);
   lampsUpdate(dt);
   statuesUpdate(dt);
@@ -3159,7 +3169,7 @@ RAMA.mp = RAMA.mpMax = 100;
 RAMA.mpRegen = 7;
 // Lakshmana has stamina instead: every quick shot spends some, and with none left he reloads only as fast as Rama until it comes back
 LAK.st = LAK.stMax = 100;
-const COST = { 'Agneyastra · fire': 25, 'Vayavyastra · wind': 10, Manavastra: 20, 'Nagastra · serpent': 25, Brahmastra: 60 };
+const COST = { 'Agneyastra · fire': 25, 'Vayavyastra · wind': 10, Manavastra: 40, 'Nagastra · serpent': 25, Brahmastra: 60 };
 for (const k of KINDS) k.cost = COST[k.name] || 0;
 
 // ---------- the goal ----------
@@ -3330,8 +3340,11 @@ const ASTRA = { have: [0], armed: 0, last: 0, slots: [] },
   ASTRA_ICON = {
     0: '<svg viewBox="0 0 20 20" fill="#f0dcb4"><path d="M17.8 2.2 L 15.9 8.9 L 13.9 7.5 L 12.5 6.1 L 11.1 4.1 Z"/><path d="M4 16 L 13.2 6.8" stroke="#f0dcb4" stroke-width="1.2" stroke-linecap="round" fill="none"/><path d="M8.6 11.4 L 5.2 11 L 2.2 14 L 5.2 14.2 Z"/><path d="M8.6 11.4 L 9 14.8 L 6 17.8 L 5.8 14.8 Z"/></svg>',
     1: '<svg viewBox="0 0 20 20"><path fill="#f0dcb4" fill-rule="evenodd" d="M10.6 1.6 C 11 5.2, 15.8 7.6, 15.8 12.2 C 15.8 15.8, 13.2 18.4, 10 18.4 C 6.8 18.4, 4.2 15.8, 4.2 12.4 C 4.2 10, 5.4 8.4, 6.6 7 C 6.8 8.6, 7.4 9.6, 8.4 10.2 C 8 7, 8.8 3.8, 10.6 1.6 Z M10.2 10.4 C 10.2 12.4, 12.6 13.2, 12.6 15 C 12.6 16.3, 11.5 17.2, 10 17.2 C 8.5 17.2, 7.4 16.3, 7.4 15 C 7.4 14, 8 13.4, 8.6 12.8 C 8.8 13.4, 9.2 13.8, 9.6 13.9 C 9.4 12.6, 9.6 11.4, 10.2 10.4 Z"/></svg>',
+    // (wind: three streams of air curling over; Manava: a single bolt)
+    2: '<svg viewBox="0 0 20 20" fill="none" stroke="#f0dcb4" stroke-width="1.9" stroke-linecap="round"><path d="M2.5 7.2 H 11.5 A 2.6 2.6 0 1 0 9 4.4"/><path d="M2.5 11 H 15 A 2.4 2.4 0 1 1 12.8 13.6"/><path d="M2.5 14.8 H 8.6"/></svg>',
+    3: '<svg viewBox="0 0 20 20"><path fill="#f0dcb4" d="M11.8 1.6 L 4.6 11 H 9 L 7.6 18.4 L 15.4 8.4 H 10.6 Z"/></svg>',
   },
-  ASTRA_NAME = { 0: 'Arrow', 1: 'Agneyastra' },
+  ASTRA_NAME = { 0: 'Arrow', 1: 'Agneyastra', 2: 'Vayavyastra', 3: 'Manavastra' },
   astraCol = (k) => '#' + KINDS[k].color.toString(16).padStart(6, '0');
 {
   const bar = document.createElement('div');
@@ -4074,6 +4087,14 @@ function nightUpdate(dt) {
     FIRE.hp = FIRE.max;
     if (typeof fortDawn === 'function') fortDawn();
     if (NIGHT.won) victory();
+    // (the sage gives the wind astra on the fourth morning, after Tataka; and on the sixth the Manavastra, if the brothers'
+    // powers have not already opened it, because Maricha cannot be ended without it)
+    if (dayN() >= 4) giveAstra(2);
+    if (dayN() >= 6 && !ASTRA.have.includes(3)) {
+      POWER.lvl[P_MAN] = Math.max(1, POWER.lvl[P_MAN]);
+      giveAstra(3);
+    }
+    POWER.auto = true;
     WAVE.i = -1;
     WAVE.st = 'off';
     WAVE.msg = '';
@@ -4216,7 +4237,7 @@ function waveUpdate(dt) {
         if (apart(l, P) < 5.5) slow = true;
         if ((d.pi || d.rn || d.st) && (!lamp || apart(l, P) < apart(lamp, P))) lamp = l;
       }
-    d.slowK = slow && !d.df ? 0.7 : 1;
+    d.slowK = (slow && !d.df ? 0.7 : 1) * powerSlow(d);
     // (a runner makes for whichever fire is nearest him, a lamp's or the altar's, and for nothing else)
     // (and so does a stone-hurler, from his distance)
     if ((d.rn || d.st) && lamp && apart(lamp, P) > Math.hypot(P.x, P.z)) lamp = null;
@@ -4824,7 +4845,7 @@ const REGEN = 0.01;
 }
 function heroBars(dt) {
   for (const h of HEROES) {
-    if (h.hp > 0 && h.hp < h.hpMax) h.hp = Math.min(h.hpMax, h.hp + h.hpMax * REGEN * dt);
+    if (h.hp > 0 && h.hp < h.hpMax) h.hp = Math.min(h.hpMax, h.hp + h.hpMax * REGEN * (h.mend || 1) * dt);
     const hurt = h.hp > 0 && h.hp < h.hpMax - 0.5,
       P = h.group.position;
     h.bar.style.opacity = hurt ? 1 : 0;
@@ -5292,11 +5313,17 @@ let shown = 0,
         }
       }
       woodGain(MASON_GIFT);
-      BOONS[0].take();
+      // (the powers open, with the merit of every morning up to this one)
+      POWER.open = true;
+      POWER.merit = 1;
       // (and a plan standing: level1.html?skip=saved&plan=1 for the second, and so on; &day=4 for a later morning)
       NIGHT.day = Math.max(2, +new URLSearchParams(location.search).get('day') || 2);
       fortChoose(+new URLSearchParams(location.search).get('plan') || 0, true);
       if (dayN() >= 5) fortDawn();
+      for (let d = 3; d <= dayN(); d++) POWER.merit += DAWN.merit[d];
+      // (after the fire astra, which this start gives a little further on)
+      if (dayN() >= 4) setTimeout(() => giveAstra(2), 0);
+      POWER.auto = true;
     }
     if (skip !== 'rescue') {
       ARR.step = 'done';

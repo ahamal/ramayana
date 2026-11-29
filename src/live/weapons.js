@@ -1123,6 +1123,9 @@ const windSwM = addMat(streakT, 0xf2fff8),
     return m;
   });
 const leafGeo = new THREE.PlaneGeometry(0.15, 0.08);
+// (what the wind and the Manava do to what they strike: a level may change it. See powers.js)
+const WIND = { push: 12, dmg: null, onHit: null },
+  MANAVA = { dmg: null, pierce: false };
 function windGust(o, dir0) {
   // a blast of air: a ring off the bow, a rolling coil with crescents ahead of it, leaves and dust carried along, the ground combed flat beneath
   const dir = V3(dir0.x, 0, dir0.z).normalize(),
@@ -1236,8 +1239,10 @@ function windGust(o, dir0) {
           lat = Math.abs(tmpA.dot(side));
         if (al > 0.3 && al < d && al > d - 3 && lat < w + 0.3) {
           done.add(dm);
-          dm.vel.addScaledVector(dir, 12);
+          dm.vel.addScaledVector(dir, WIND.push);
           dm.wob = 1;
+          if (WIND.dmg != null) dm.dmg = WIND.dmg;
+          if (WIND.onHit) WIND.onHit(dm);
           puff(tmpB.copy(dm.g.position).setY(1), 0xf2fff8, 10, 3, 0.35, 0);
           puff(tmpB, 0x9ac870, 5, 2.4, 0.5, 2);
         }
@@ -1402,7 +1407,22 @@ function manavaFire(o, dir) {
   shake = 0.14;
   puff(end, 0xdff2ff, 26, 5, 0.4, 0);
   ring(end, 1.0, 0xcfeaff, 0.28);
-  if (hitD) fling(hitD, dir, 17, 13);
+  if (hitD) {
+    if (MANAVA.dmg != null) hitD.dmg = MANAVA.dmg;
+    fling(hitD, dir, 17, 13);
+    // (passing through: everything else along its line is flung too)
+    if (MANAVA.pierce)
+      for (const d of dummies) {
+        if (d === hitD || d.flung || d.dead) continue;
+        const dx = d.g.position.x - o.x,
+          dz = d.g.position.z - o.z,
+          al = (dx * hx + dz * hz) / hl / hl;
+        if (al > 0.5 && al < 42 && Math.abs(dx * hz - dz * hx) / hl < 0.7) {
+          if (MANAVA.dmg != null) d.dmg = MANAVA.dmg;
+          fling(d, dir, 17, 13);
+        }
+      }
+  }
   if (hitT) {
     hitT.wob = 1;
     hits++;

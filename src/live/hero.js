@@ -315,7 +315,7 @@ const tmp = V3(),
 function loose() {
   let K = KINDS[kind];
   // a hero with stamina spends some on every quick shot. When it runs out he is tired, and shoots at Rama's pace until half of it is back
-  if (CUR.st !== undefined && !CUR.tired) {
+  if (CUR.st !== undefined && !CUR.tired && !CUR.tireless) {
     CUR.st -= 10;
     if (CUR.st <= 0) {
       CUR.st = 0;

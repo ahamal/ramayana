@@ -1288,7 +1288,8 @@ function gruntUpdate(dt) {
     if (d.flung) d.wasFlung = true;
     else if (d.wasFlung) {
       d.wasFlung = false;
-      d.hp = d.hp0;
+      // (thrown out of the fight: in a level that says so he does not come back from it)
+      d.hp = typeof FLUNG_DIES !== 'undefined' && FLUNG_DIES ? 0 : d.hp0;
       d.char = 0;
     }
     if (!d.dead && !d.flung) {
