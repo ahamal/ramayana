@@ -1964,6 +1964,13 @@ function campUpdate(dt) {
               { who: 'Mason', face: f[0], text: 'They had us cutting stone for a wall to their king. Not one block more.' },
               { who: 'Old mason', face: f[1], text: 'These hands have raised temples, prince. And this is what they paid us in. Take it. It is better spent on your fire.' },
               { who: 'Rama', face: photo(RAMA), text: 'Go to the hermitage. There will be work worth your hands.' },
+              // (what they are to raise round the hermitage: his to choose, once. See fort.js)
+              {
+                who: 'Old mason',
+                face: f[1],
+                text: 'Then say what we are to raise round the sage’s fire, prince. It will stand before dark, and we will better it each morning.',
+                choices: FORT_PLANS.map((D, i) => ({ text: D.name, pick: () => fortChoose(i) })),
+              },
               { who: 'Masons', face: f[f.length - 1], text: 'Jai Shree Ram!' },
             ]
           : [
@@ -4243,10 +4250,10 @@ function waveUpdate(dt) {
     // He looks into it twice a second, and once set on a wall he stays on it until it is down or a brother comes for him.
     // (Not those that fly, nor the stone-hurler, who throws over it)
     if (d.wallT && (d.wallT.dead || foe)) d.wallT = null;
-    if (!foe && !d.df && !d.st && !d.wallT && (d.wallCk = (d.wallCk === undefined ? Math.random() * 0.5 : d.wallCk) - dt) <= 0) {
+    if (!foe && !d.df && !d.st && (d.br || d.boss) && !d.wallT && (d.wallCk = (d.wallCk === undefined ? Math.random() * 0.5 : d.wallCk) - dt) <= 0) {
       d.wallCk = 0.5;
       let dps = 0;
-      for (const o of W.live) if (!o.df && !o.st && !o.ar && Math.hypot(o.g.position.x - P.x, o.g.position.z - P.z) < 7) dps += (o.def.dmg[0] + o.def.dmg[1]) / 2 / o.def.swing;
+      for (const o of W.live) if ((o.br || o.boss) && Math.hypot(o.g.position.x - P.x, o.g.position.z - P.z) < 7) dps += (o.def.dmg[0] + o.def.dmg[1]) / 2 / o.def.swing;
       d.wallT = wallInWay(P, d.to ? d.to.x : 0, d.to ? d.to.z : 0, d.def.speed, dps);
     }
     if (d.wallT && !d.stat) {
@@ -4369,147 +4376,12 @@ const PLACES = [],
   WALL_N = 8,
   GUARD = { kind: 'statue', cost: { statue: 5, tower: 5 }, name: { statue: 'Mace-bearer', tower: 'Archer' } },
   costOf = (l) => (l && l.cost) || LAMP_COST;
-PLACES.pat = new URLSearchParams(location.search).get('pattern') || '';
-PLACES.rings = PLACES.pat === 'rings';
-PLACES.grid = PLACES.pat === 'grid';
-PLACES.two = PLACES.pat === 'two';
-{
-  const LINE = new THREE.MeshBasicMaterial({ color: 0xf3ead6, transparent: true, opacity: 0.08, depthWrite: false }),
-    // (a wall's ghost is a big pale slab, so it has its own, much fainter, shade of the ghost's colour)
-    WGHOST = GHOST.clone(),
-    DOT = new THREE.RingGeometry(0.62, 0.72, 28).rotateX(-Math.PI / 2),
-    put = (x, z, kind, cost, yaw, len = 0) => {
-      const y = groundY(x, z),
-        wall = kind === 'wall',
-        base = wall ? add(scene, new THREE.BoxGeometry(len - 0.4, 0.02, 0.12), LINE, [x, y + 0.025, z], [0, yaw, 0]) : add(scene, DOT, LINE, [x, y + 0.03, z]),
-        ghost = new THREE.Group(),
-        q = { x, y, z, kind, cost, face: yaw, len, built: false, base, ghost };
-      // (the ghost of what would stand there: the length of the wall, or the guard of either kind)
-      if (wall) add(ghost, new THREE.BoxGeometry(len, 1.05, 0.22), WGHOST, [0, 0.52, 0], [0, yaw, 0]);
-      // (a circle has no ghost of its own: the two guards' ghosts are shared, and brought to it. See buildUpdate)
-      else q.pick = true;
-      ghost.position.set(x, y, z);
-      ghost.visible = base.visible = false;
-      scene.add(ghost);
-      PLACES.push(q);
-      SITES.push({ x, y, z, cost, open: () => PLACES.on && !q.built, ghost, of: q });
-    };
-  // (the inner and outer rings have their corners half a step round, so a side of the inner ring faces each lamp)
-  const step = (Math.PI * 2) / WALL_N,
-    half = (k) => (k + 1) % 2,
-    at = (k, i) => [Math.sin((i + half(k) * 0.5) * step) * RINGS[k], Math.cos((i + half(k) * 0.5) * step) * RINGS[k]],
-    // (a length of up to about eleven paces is two coins; the sides of the middle ring, the longest, are three)
-    seg = (a, b) => {
-      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      put((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 'wall', Math.max(2, Math.round(len / 4.5)), Math.atan2(a[1] - b[1], b[0] - a[0]), len);
-    },
-    // (a circle in the middle of a triangle, unless a lamp stands in it; a guard there faces away from the fire)
-    dot = (a, b, c) => dotAt((a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3),
-    dotAt = (x, z) => {
-      if (!LAMPS.some((l) => Math.hypot(l.x - x, l.z - z) < 3.5)) put(x, z, GUARD.kind, GUARD.cost[GUARD.kind], Math.atan2(x, z));
-    };
-  // The other pattern, for trying beside this one (level1.html?pattern=rings): four rings and the short spokes between
-  // them, as a chakravyuha is laid out. The two inner rings have eight sides and the two outer ones sixteen; a lane runs
-  // between each ring and the next, cut into cells by the spokes, with a circle for a guard in each cell that has no lamp.
-  // A ring's side is a wall or a gate; a spoke shuts the lane
-  if (PLACES.rings) {
-    const RR = [12.2, 17.3, 22.4, 27.5],
-      e = Math.PI / 8,
-      P = (r, a) => [Math.sin(a) * r, Math.cos(a) * r];
-    for (let k = 0; k < 4; k++)
-      for (let i = 0, n = k < 2 ? 8 : 16; i < n; i++) {
-        const a = k < 2 ? e + i * 2 * e : i * e;
-        seg(P(RR[k], a), P(RR[k], a + (k < 2 ? 2 * e : e)));
-      }
-    for (let l = 0; l < 3; l++)
-      for (let i = 0, n = l < 2 ? 8 : 16; i < n; i++) {
-        const a = l < 2 ? e + i * 2 * e : i * e;
-        seg(P(RR[l], a), P(RR[l + 1], a));
-        // (in the innermost lane both rings' sides run straight across the cell, nearer the fire than their corners)
-        dotAt(...P(((RR[l] + RR[l + 1]) / 2) * (l ? 1 : Math.cos(e)), a + (l < 2 ? e : e / 2)));
-      }
-  }
-  // A third, also for trying (level1.html?pattern=grid): a plain square grid, six paces to the square, laid over the ground
-  // between the court and the road. Every side of every square is a length of wall; every whole square has a circle for a
-  // guard in its middle. (The squares do not line up with the round court or the round road, so its edges are stepped)
-  if (PLACES.grid) {
-    const L = 6,
-      N = [-27, -21, -15, -9, -3, 3, 9, 15, 21, 27],
-      ok = (x, z) => Math.hypot(x, z) <= 28,
-      // (how near the fire the line from a to b comes)
-      near = (a, b) => {
-        const dx = b[0] - a[0],
-          dz = b[1] - a[1],
-          t = Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dz) / (dx * dx + dz * dz)));
-        return Math.hypot(a[0] + dx * t, a[1] + dz * t);
-      },
-      key = (a, b) => a + '|' + b,
-      have = new Set(),
-      list = [];
-    for (const x of N)
-      for (const z of N)
-        for (const [ex, ez] of [[x + L, z], [x, z + L]])
-          if (ok(x, z) && ok(ex, ez) && near([x, z], [ex, ez]) >= 13) list.push([[x, z], [ex, ez]]);
-    // (no line is left sticking out on its own: one whose end meets no other is taken away, until none is)
-    for (let again = true; again; ) {
-      again = false;
-      const deg = {};
-      for (const [a, b] of list) (deg[a] = (deg[a] || 0) + 1), (deg[b] = (deg[b] || 0) + 1);
-      for (let i = list.length - 1; i >= 0; i--)
-        if (deg[list[i][0]] < 2 || deg[list[i][1]] < 2) list.splice(i, 1), (again = true);
-    }
-    for (const [a, b] of list) {
-      have.add(key(a, b));
-      seg(a, b);
-    }
-    for (const x of N)
-      for (const z of N)
-        if (have.has(key([x, z], [x + L, z])) && have.has(key([x, z], [x, z + L])) && have.has(key([x + L, z], [x + L, z + L])) && have.has(key([x, z + L], [x + L, z + L])))
-          dotAt(x + L / 2, z + L / 2);
-  }
-  // And the plainest, also for trying (level1.html?pattern=two): two rings and nothing between them. The inner one is
-  // eight-sided, inside the lamps; the outer one sixteen-sided, most of the way to the road. A side is a wall or a gate.
-  // The lane between them has eight circles for guards, one at each quarter and half-quarter, beyond the lamps
-  if (PLACES.two) {
-    const RR = [13.5, 24],
-      e = Math.PI / 8,
-      P = (r, a) => [Math.sin(a) * r, Math.cos(a) * r];
-    for (let i = 0; i < 8; i++) seg(P(RR[0], e + i * 2 * e), P(RR[0], e + (i + 1) * 2 * e));
-    for (let i = 0; i < 16; i++) seg(P(RR[1], i * e), P(RR[1], (i + 1) * e));
-    for (let i = 0; i < 8; i++) dotAt(...P(19.6, i * 2 * e));
-  }
-  for (let k = 0; k < 2 && !PLACES.rings && !PLACES.grid && !PLACES.two; k++)
-    for (let i = 0; i < WALL_N; i++) {
-      const c = at(k, i);
-      seg(c, at(k, i + 1));
-      if (!k) continue;
-      // (the zigzag in from this ring: each corner to the two corners of the ring inside that it stands between; and the
-      // two triangles that makes, one with its point out here and one with its point in there)
-      const j = half(k) ? i : i - 1;
-      seg(c, at(k - 1, j));
-      seg(c, at(k - 1, j + 1));
-      dot(c, at(k - 1, j), at(k - 1, j + 1));
-      dot(c, at(k, i + 1), at(k - 1, j + 1));
-    }
-  // Beyond the middle ring there is no third ring, only its points: one out from the middle of each side of the middle
-  // ring, almost at the road, joined to that side's two corners. So the outline of the whole is an eight-pointed star, and
-  // each point is a triangle with a guard's circle in it
-  for (let i = 0; i < WALL_N && !PLACES.rings && !PLACES.grid && !PLACES.two; i++) {
-    const m = at(1, i),
-      n = at(1, i + 1),
-      b = [Math.sin((i + 0.5) * step) * RINGS[2], Math.cos((i + 0.5) * step) * RINGS[2]];
-    seg(m, b);
-    seg(n, b);
-    dot(m, n, b);
-  }
-  PLACES.line = LINE;
-  PLACES.ghost = WGHOST;
-}
+// (The pattern that was drawn here is gone. What can be built on now is the fort's plinths: see fort.js, which adds them
+// to PLACES and SITES when the masons' plan is chosen.)
+PLACES.ghost = GHOST.clone();
 // (the moment the masons are free the pattern is there on the ground)
 function placesOpen() {
-  if (PLACES.on || !CAMPS.some((c) => !c.first && c.rescued && c.prisoners[0].look === 'mason')) return;
-  PLACES.on = true;
-  for (const q of PLACES) q.base.visible = true;
+  PLACES.on = FORT.plan >= 0;
 }
 // No wall may be built that would shut any ground off from the rest: nobody, brother, villager or demon, is ever walled in or
 // walled out, and there is always a way to the fire. wouldLock(w) says whether raising w would do that.
@@ -4648,8 +4520,6 @@ function buildUpdate(dt) {
   placesOpen();
   // (the pattern is for the day's building: it goes out as the night comes down, and is back with the morning)
   // (and while it cannot be seen, nothing can be built on it)
-  PLACES.line.opacity = 0.08 * Math.max(0, 1 - NIGHT.k * 2.5);
-  PLACES.line.visible = PLACES.line.opacity > 0.004;
   const by = (l) => !l.built && Math.hypot(P.x - l.x, P.z - l.z) < 2.4,
     // (a length of the pattern is his when he stands anywhere along it: the nearest one within reach)
     off = (l) => {
@@ -4673,7 +4543,7 @@ function buildUpdate(dt) {
     };
   // (a place he is in the middle of building stays his, though he drift and another become nearer)
   const mine = STOCK.hold && STOCK.at && STOCK.at.kind && !STOCK.at.built && !STOCK.at.wait && off(STOCK.at) < 2.4 ? STOCK.at : null;
-  STOCK.at = (buildOpen() && !LOCK && !talking() && (LAMPS.find(by) || (PLACES.on && PLACES.line.visible && (mine || place())))) || null;
+  STOCK.at = (buildOpen() && !LOCK && !talking() && (LAMPS.find(by) || (PLACES.on && NIGHT.k < 0.4 && (mine || place())))) || null;
   // When every lamp stands, Rama standing on any of the four signs gets the same sign over his head, and Space held there
   // is his draw. Which sign he began the night from is kept in RITE.sign
   const on = !STOCK.at && nightReady() && SIGNS_AT.find((q) => Math.hypot(P.x - q.x, P.z - q.z) < 1.5);
@@ -4747,7 +4617,7 @@ function buildUpdate(dt) {
   // The ghost on a circle is the two guards themselves, as they would stand there, in the ghost's pale colour: the
   // mace-bearer for a couple of seconds, then the archer, then the mace-bearer again, the one simply taking the other's
   // place. (One of each is made, the first time it is wanted, and stood on whichever circle he is at)
-  if (l && l.pick && !l.wait && !GUARD.ghost) {
+  if (l && l.slot && !GUARD.ghost) {
     GUARD.ghost = {};
     for (const kind of ['statue', 'tower']) {
       const S = (kind === 'tower' ? makeTower : makeStatue)(0, 0, 0);
@@ -4763,7 +4633,8 @@ function buildUpdate(dt) {
     }
   }
   if (GUARD.ghost) {
-    const show = l && l.pick && !l.wait ? (Math.floor(T / 2.2) % 2 ? 'tower' : 'statue') : '';
+    // (the ghost of the guardian this plinth is for; none once he stands there, and only his price shows)
+    const show = l && l.slot && !l.lv ? l.kind : '';
     for (const kind in GUARD.ghost) {
       const g = GUARD.ghost[kind];
       g.visible = kind === show;
@@ -4807,8 +4678,11 @@ function buildUpdate(dt) {
   } else if (l && STOCK.k >= 1) {
     // the ring has closed: the wood is spent and the lamp begins to put itself together
     woodGain(-costOf(l));
-    l.built = true;
-    if (l.kind) placeBuilt(l);
+    if (l.slot) slotBuilt(l);
+    else {
+      l.built = true;
+      if (l.kind) placeBuilt(l);
+    }
     STOCK.hold = false;
     STOCK.k = 0;
     STOCK.at = null;
@@ -5419,6 +5293,10 @@ let shown = 0,
       }
       woodGain(MASON_GIFT);
       BOONS[0].take();
+      // (and a plan standing: level1.html?skip=saved&plan=1 for the second, and so on; &day=4 for a later morning)
+      NIGHT.day = Math.max(2, +new URLSearchParams(location.search).get('day') || 2);
+      fortChoose(+new URLSearchParams(location.search).get('plan') || 0, true);
+      if (dayN() >= 5) fortDawn();
     }
     if (skip !== 'rescue') {
       ARR.step = 'done';
@@ -5460,29 +5338,33 @@ if (new URLSearchParams(location.search).has('dev')) {
   sel.style.cssText = 'font:600 13px var(--f);letter-spacing:.06em;padding:3px 6px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.25);border-radius:5px;color:#fff;opacity:.45;transition:opacity .15s';
   sel.onmouseenter = () => (sel.style.opacity = 1);
   sel.onmouseleave = () => (sel.style.opacity = 0.45);
-  // (and a second box beside it for which pattern is on the ground; either choice keeps the other)
-  const pat = sel.cloneNode(false),
-    go = () => (location.search = '?dev' + (sel.value ? '&skip=' + sel.value : '') + (pat.value ? '&pattern=' + pat.value : ''));
-  for (const [label, v] of [
-    ['Triangles', ''],
-    ['Rings', 'rings'],
-    ['Grid', 'grid'],
-    ['Two rings', 'two'],
-  ]) {
+  // (and two more beside it, for the "Saved" start: which of the masons' plans stands, and which morning it is)
+  const Q = new URLSearchParams(location.search),
+    pat = sel.cloneNode(false),
+    dayS = sel.cloneNode(false),
+    go = () => (location.search = '?dev' + (sel.value ? '&skip=' + sel.value : '') + '&plan=' + pat.value + '&day=' + dayS.value);
+  FORT_PLANS.forEach((D, i) => {
     const o = document.createElement('option');
-    o.textContent = label;
-    o.value = v;
-    o.selected = PLACES.pat === v;
+    o.textContent = D.name;
+    o.value = i;
+    o.selected = +Q.get('plan') === i;
     pat.append(o);
+  });
+  for (let d = 2; d <= LAST_NIGHT; d++) {
+    const o = document.createElement('option');
+    o.textContent = 'Day ' + d;
+    o.value = d;
+    o.selected = +Q.get('day') === d;
+    dayS.append(o);
   }
-  for (const b of [sel, pat]) {
+  for (const b of [sel, pat, dayS]) {
     b.onmouseenter = () => (b.style.opacity = 1);
     b.onmouseleave = () => (b.style.opacity = 0.45);
     b.onkeydown = (e) => e.preventDefault();
     b.onchange = go;
   }
   row.style.gap = '6px';
-  row.append(pat, sel);
+  row.append(dayS, pat, sel);
   document.body.append(row);
 }
 function frame(now) {

@@ -31,14 +31,23 @@ const STATUES = [],
     // the mace arm at rest, raised and struck: how far the arm is swung forward from hanging, and the mace's own angle on it
     pose: { rest: [0.45, 0.45], up: [2.9, -0.3], hit: [1.0, 0.69] },
   };
-function makeStatue(x, z, face = 0) {
+// A guardian's level (1 to 3) is seen in him as well as counted: at the second his ornaments are gilded and he stands a
+// little taller; at the third he is taller again, in paler stone, his gold bright, with a ring of flame-points behind him.
+// What he is worth doubles each time: his health and his blow
+const LV_SIZE = [1, 1.13, 1.27],
+  LV_STONE = [0xc6b79c, 0xc9bda6, 0xdcd5c6],
+  LV_ORN = [0x9d8e74, 0xc79a3a, 0xf2b838],
+  lvMats = (lv) => [
+    toon(LV_STONE[lv - 1], { rim: 0.22 }),
+    lv > 1 ? toon(LV_ORN[lv - 1], { rim: 0.3, emissive: lv > 2 ? 0x4a3006 : 0x1c1202 }) : toon(LV_ORN[0], { rim: 0.15 }),
+    toon(0x5a5042, { rim: 0.1 }),
+  ];
+function makeStatue(x, z, face = 0, lv = 1) {
   const G = new THREE.Group(),
     top = new THREE.Group(),
     arm = new THREE.Group(),
     mace = new THREE.Group(),
-    st = toon(0xc6b79c, { rim: 0.22 }),
-    st2 = toon(0x9d8e74, { rim: 0.15 }),
-    dk = toon(0x5a5042, { rim: 0.1 }),
+    [st, st2, dk] = lvMats(lv),
     box = (g, w, h, d, m, p, r) => add(g, new THREE.BoxGeometry(w, h, d), m, p, r),
     // a shape turned on a lathe from a list of [radius, height]
     lathe = (g, pts, m, p, sc) => add(g, new THREE.LatheGeometry(pts.map(([r, h]) => new THREE.Vector2(r, h)), 28), m, p, [0, 0, 0], sc),
@@ -54,7 +63,8 @@ function makeStatue(x, z, face = 0) {
   G.position.set(x, groundY(x, z), z);
   scene.add(G);
   // the plinth: a square base and a round lotus seat on it
-  box(G, 1.55, 0.26, 1.55, st2, [0, 0.13, 0]);
+  // (the foot of the plinth is plain stone at every level: only what he wears is gilded)
+  box(G, 1.55, 0.26, 1.55, toon(0x9d8e74, { rim: 0.15 }), [0, 0.13, 0]);
   lathe(G, [[0.7, 0], [0.74, 0.07], [0.62, 0.13], [0.66, 0.2], [0.6, 0.2], [0, 0.2]], st, [0, 0.26, 0]);
   top.position.y = 0.46;
   top.rotation.y = face;
@@ -131,28 +141,21 @@ function makeStatue(x, z, face = 0) {
     [0.135, 0.74],
   ])
     tor(head, r, 0.018, st2, [0, y, 0], [Math.PI / 2, 0, 0]);
-  // His four arms. The two upper ones go out and up from behind the shoulders and hold their emblems level with his
-  // crown: the discus in his right hand, a wheel on edge; the conch in his left, point up
+  // He has two arms, as a temple's door-guardians do. His shoulders are broad and ringed with armlets
   for (const s of [-1, 1]) {
-    sph(body, 0.15, st, [s * 0.4, 0.66, 0]);
-    limb(body, [s * 0.38, 0.68, -0.06], [s * 0.66, 0.74, -0.08], 0.1, 0.085, st);
-    limb(body, [s * 0.66, 0.74, -0.08], [s * 0.72, 1.12, 0.0], 0.085, 0.07, st);
-    tor(body, 0.1, 0.022, st2, [s * 0.52, 0.71, -0.07], [0, Math.PI / 2, 0.2 * s]);
-    tor(body, 0.08, 0.018, st2, [s * 0.71, 1.04, -0.02], [Math.PI / 2, 0, 0]);
+    sph(body, 0.16, st, [s * 0.4, 0.66, 0]);
+    tor(body, 0.115, 0.024, st2, [s * 0.44, 0.5, 0.02], [Math.PI / 2, 0, 0.25 * s]);
   }
-  {
-    const ch = new THREE.Group();
-    ch.position.set(-0.72, 1.33, 0.0);
-    ch.rotation.y = 0.5;
-    body.add(ch);
-    tor(ch, 0.15, 0.03, st, [0, 0, 0]);
-    sph(ch, 0.045, st2, [0, 0, 0], [1, 1, 0.8]);
-    for (let i = 0; i < 4; i++) box(ch, 0.3, 0.022, 0.022, st2, [0, 0, 0], [0, 0, (i * Math.PI) / 4]);
-    const co = new THREE.Group();
-    co.position.set(0.72, 1.3, 0.0);
-    body.add(co);
-    lathe(co, [[0.02, -0.16], [0.09, -0.06], [0.11, 0.02], [0.08, 0.1], [0.045, 0.15], [0.02, 0.21], [0, 0.22]], st, [0, 0, 0]);
-    for (const y of [0.04, 0.1, 0.15]) tor(co, 0.1 - y * 0.42, 0.012, st2, [0, y, 0], [Math.PI / 2, 0, 0]);
+  // (at the third level, a ring of flame-points stands behind his head and shoulders)
+  if (lv > 2) {
+    const au = new THREE.Group();
+    au.position.set(0, 1.0, -0.2);
+    body.add(au);
+    tor(au, 0.62, 0.035, st2, [0, 0, 0]);
+    for (let i = 0; i < 11; i++) {
+      const a = -1.15 + (i / 10) * 2.3;
+      cyl(au, 0.001, 0.045, 0.2, st2, [Math.sin(a) * 0.72, Math.cos(a) * 0.72, 0], [0, 0, -a]);
+    }
   }
   // his lower left arm: the elbow at his side, the forearm raised before his chest, the fist closed with the forefinger up
   limb(body, [0.4, 0.62, 0.02], [0.47, 0.26, 0.1], 0.105, 0.09, st);
@@ -179,8 +182,10 @@ function makeStatue(x, z, face = 0) {
   G.traverse((o) => {
     if (o.isMesh) o.castShadow = o.receiveShadow = true;
   });
+  G.scale.setScalar(LV_SIZE[lv - 1]);
   const solid = { x, z, r: 0.95 },
-    S = { x, z, y: G.position.y, G, top, arm, mace, solid, hp: STAT.hp, face, ph: 'rest', t: 0, cd: 0.4, to: null, dead: false, r: 0.95 };
+    hp = STAT.hp * 2 ** (lv - 1),
+    S = { x, z, y: G.position.y, G, top, arm, mace, solid, hp, hp0: hp, lv, dmg: STAT.dmg * 2 ** (lv - 1), face, ph: 'rest', t: 0, cd: 0.4, to: null, dead: false, r: 0.95 };
   SOLIDS.push(solid);
   statuePose(S, 'rest', 'rest', 0);
   STATUES.push(S);
@@ -193,6 +198,14 @@ function statuePose(S, a, b, k) {
     e = k * k * (3 - 2 * k);
   S.arm.rotation.x = -(A[0] + (B[0] - A[0]) * e);
   S.mace.rotation.x = A[1] + (B[1] - A[1]) * e;
+}
+// (a statue taken away whole, so that another can be stood in its place)
+function statueRemove(S) {
+  scene.remove(S.G);
+  const i = STATUES.indexOf(S),
+    k = SOLIDS.indexOf(S.solid);
+  if (i >= 0) STATUES.splice(i, 1);
+  if (k >= 0) SOLIDS.splice(k, 1);
 }
 // a blow on a statue: chips fly, and at the last it breaks
 function statueHurt(S, n) {
@@ -225,17 +238,15 @@ function statueHurt(S, n) {
 // nearest within his range, and an arrow leaves his bow every so often. His arrows are light: he wears a crowd down, he
 // does not stop it. Foot soldiers and brutes break him as they do the mace-bearer, and he comes down in rubble.
 // (In the code he is still a "tower", from when he was a timber watchtower with a bowman on it.)
-const TOWER = { hp: 380, see: 15, every: 1.5, dmg: 34, speed: 30 },
+const TOWER = { hp: 380, see: 15, every: 1.0, dmg: 30, speed: 30 },
   TOWER_SHOTS = [],
   TOWER_ARROW = new THREE.CylinderGeometry(0.012, 0.012, 0.9, 5).rotateX(Math.PI / 2),
   TOWER_ARROW_M = new THREE.MeshBasicMaterial({ color: 0xf3e6c4 });
-function makeTower(x, z, face = 0) {
+function makeTower(x, z, face = 0, lv = 1) {
   const G = new THREE.Group(),
     top = new THREE.Group(),
     man = new THREE.Group(),
-    st = toon(0xc6b79c, { rim: 0.22 }),
-    st2 = toon(0x9d8e74, { rim: 0.15 }),
-    dk = toon(0x5a5042, { rim: 0.1 }),
+    [st, st2, dk] = lvMats(lv),
     PH = 1.55,
     lathe = (g, pts, m, p, sc, seg = 28) => add(g, new THREE.LatheGeometry(pts.map(([r, h]) => new THREE.Vector2(r, h)), seg), m, p, [0, 0, 0], sc),
     limb = (g, a, b, r0, r1, m) => {
@@ -251,7 +262,7 @@ function makeTower(x, z, face = 0) {
   scene.add(G);
   G.add(top);
   // the pedestal: a square foot, an eight-sided shaft drawn in at the waist, and a lotus cap for him to stand on
-  add(top, new THREE.BoxGeometry(1.3, 0.24, 1.3), st2, [0, 0.12, 0]);
+  add(top, new THREE.BoxGeometry(1.3, 0.24, 1.3), toon(0x9d8e74, { rim: 0.15 }), [0, 0.12, 0]);
   add(top, new THREE.BoxGeometry(1.05, 0.14, 1.05), st, [0, 0.31, 0]);
   lathe(top, [[0.42, 0.38], [0.4, 0.5], [0.3, 0.62], [0.28, 1.1], [0.36, 1.22], [0.5, 1.3], [0.56, 1.4], [0.5, PH], [0, PH]], st, [0, 0, 0], [1, 1, 1], 8);
   for (const y of [0.6, 1.12]) tor(top, 0.31, 0.03, st2, [0, y, 0], [Math.PI / 2, 0, 0]);
@@ -331,8 +342,10 @@ function makeTower(x, z, face = 0) {
   G.traverse((o) => {
     if (o.isMesh) o.castShadow = o.receiveShadow = true;
   });
+  G.scale.setScalar(LV_SIZE[lv - 1]);
   const solid = { x, z, r: 0.85 },
-    S = { kind: 'tower', x, z, y: G.position.y, G, top, man, solid, hp: TOWER.hp, face, cd: 0.6, dead: false, r: 0.85 };
+    hp = Math.round(TOWER.hp * 2 ** (lv - 1)),
+    S = { kind: 'tower', x, z, y: G.position.y, G, top, man, solid, hp, hp0: hp, lv, dmg: TOWER.dmg * 2 ** (lv - 1), face, cd: 0.6, dead: false, r: 0.85 };
   SOLIDS.push(solid);
   STATUES.push(S);
   return S;
@@ -362,7 +375,7 @@ function towerStep(S, dt) {
   // (stone dust shaken from the bow as it looses)
   puff(m.position, 0xcfc8b8, 5, 1.2, 0.25, 3, 0.1);
   scene.add(m);
-  TOWER_SHOTS.push({ m, d: best });
+  TOWER_SHOTS.push({ m, d: best, dmg: S.dmg || TOWER.dmg });
 }
 function towerShots(dt) {
   for (let i = TOWER_SHOTS.length - 1; i >= 0; i--) {
@@ -384,7 +397,7 @@ function towerShots(dt) {
     }
     d.wob = 1;
     d.pw = -1;
-    d.dmg = TOWER.dmg;
+    d.dmg = a.dmg || TOWER.dmg;
     puff(tmpA, 0xfff0c8, 6, 2, 0.25, 2, 0.1);
     scene.remove(a.m);
     TOWER_SHOTS.splice(i, 1);
@@ -448,9 +461,11 @@ function statuesUpdate(dt) {
           if (l > STAT.wide + (d.def.radius || 0.4)) continue;
           d.wob = 1;
           d.pw = -1;
-          d.dmg = STAT.dmg;
-          d.vel.x += (Math.sin(a) + dx / (l || 1)) * 2.2;
-          d.vel.z += (Math.cos(a) + dz / (l || 1)) * 2.2;
+          d.dmg = S.dmg || STAT.dmg;
+          // (the blow of a third-level guardian throws them further)
+          const kb = S.lv > 2 ? 4 : 2.2;
+          d.vel.x += (Math.sin(a) + dx / (l || 1)) * kb;
+          d.vel.z += (Math.cos(a) + dz / (l || 1)) * kb;
         }
       }
     } else if (S.ph === 'hold') {
@@ -466,7 +481,7 @@ function statuesUpdate(dt) {
       }
     }
     // (worn, he leans a little off true)
-    S.top.rotation.z = (1 - Math.max(0, S.hp) / STAT.hp) * 0.07;
+    S.top.rotation.z = (1 - Math.max(0, S.hp) / (S.hp0 || STAT.hp)) * 0.07;
   }
 }
 
@@ -580,6 +595,8 @@ function wallHurt(W, n, px, pz) {
   W.dead = true;
   W.G.remove(W.top);
   for (const q of W.solids) SOLIDS.splice(SOLIDS.indexOf(q), 1);
+  // (a stone rampart falls its own way: see fort.js)
+  if (W.fall) return W.fall();
   // down: a scatter of broken canes lying along where it stood
   for (let i = 0; i < Math.round(W.len * 1.6); i++) {
     const t = (i / (W.len * 1.6) - 0.5) * W.len,
