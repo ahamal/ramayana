@@ -97,7 +97,7 @@ table.t td:first-child { font-weight: 600; white-space: nowrap; }
 <div class="wrap">
 <header>
   <h1>Six Nights at Siddhashrama</h1>
-  <p class="lede">Level 1 as a board. Pick a night and one of the masons' three plans to see what stands and what comes. Below it are the powers the brahmins open, then the rules and the numbers. Everything is a proposal to tune.</p>
+  <p class="lede">This plan is now built: the level runs all six nights. Level 1 as a board. Pick a night and one of the masons' three plans to see what stands and what comes. Below it are the powers the brahmins open, then the rules and the numbers. Everything is a proposal to tune.</p>
 </header>
 
 <section>
@@ -126,7 +126,7 @@ table.t td:first-child { font-weight: 600; white-space: nowrap; }
 
 <section>
   <h2>Powers</h2>
-  <p>Opened when the brahmins are freed. Their chanting earns merit each night, twice as much as the night before, and Rama spends it on himself and on his brother. Merit is never shown on the screen during play. Each circle is a level: click one to take it, click the last one taken to give it back. Fire and wind, both at level two, open the Manavastra.</p>
+  <p>Opened when the brahmins are freed. Their chanting earns merit each night, twice as much as the night before, and Rama spends it on himself and on his brother. Merit is never shown on the screen during play. Each circle is a level: click one to take it, what is taken is kept in the game, though here you can click the last one taken to give it back. Fire and wind, both at level two, open the Manavastra.</p>
   <div class="meterline"><p id="meter"></p><button class="btn" id="reset">Clear</button><span class="note">Merit follows the night chosen above.</span></div>
   <div class="powers">
     <div class="board r"><h3>Rama</h3><svg id="gr" viewBox="0 0 104 70" role="group" aria-label="Rama's powers"></svg></div>
@@ -142,7 +142,7 @@ table.t td:first-child { font-weight: 600; white-space: nowrap; }
   <p>Coins, merit and the demons each roughly double from one night to the next, so the sixth night is about thirty times the first. The defence keeps up the same way: every statue level doubles what the statue does, and the count of statues grows too.</p>
   <div class="scroll"><table class="t" id="curve"></table></div>
   <p class="note">The last column is the demons' health divided by everything shooting at once: a rough check that the two curves stay in step, not a prediction of how long a night lasts. Statue figures follow the example build for the plan chosen above; the brothers' figures are estimates. The real balance comes from playing.</p>
-  <p class="note">The demons double mostly by rank, not by number. Rank II (nights 4 and 5) has twice the health and strikes twice as hard; rank III (night 6) four times. Offerings are what the valley sends as word of the rite spreads; they are paid in full only if the fire ended the night above three quarters.</p>
+  <p class="note">The demons grow mostly in strength, not in number: on nights 4 and 5 each has about two and a half times the health of the first night's, and on night 6 nearly four times. Those figures were set by playing whole nights through a trial tool (tools/sim.js), to where a trial loses some of the fire and no more. Offerings are what the valley sends as word of the rite spreads; they are paid in full only if the fire ended the night above three quarters.</p>
 </section>
 
 <section>
@@ -162,11 +162,11 @@ table.t td:first-child { font-weight: 600; white-space: nowrap; }
   <h2>Rama's three astras</h2>
   <div class="scroll"><table class="t">
     <tr><th>Key</th><th>Astra</th><th>From</th><th>Costs</th><th>Ready again</th><th>What it does</th></tr>
-    <tr><td>1</td><td>Agneyastra, fire</td><td>Day 1</td><td>25</td><td>6 s</td><td>A burst that burns a crowd and relights a lamp</td></tr>
-    <tr><td>2</td><td>Vayavyastra, wind</td><td>Dawn 4</td><td>10</td><td>8 s</td><td>A gust in a cone: throws everything back 8 paces and drops defilers</td></tr>
-    <tr><td>3</td><td>Manavastra</td><td>Fire II and wind II</td><td>40</td><td>15 s</td><td>One bolt of 600 that flings what it hits out of the fight. The only thing that ends Maricha</td></tr>
+    <tr><td>2</td><td>Agneyastra, fire</td><td>Day 1</td><td>25</td><td>6 s</td><td>A burst that burns a crowd and relights a lamp</td></tr>
+    <tr><td>3</td><td>Vayavyastra, wind</td><td>Dawn 4</td><td>10</td><td>8 s</td><td>A gust in a cone: throws everything back 8 paces and drops defilers</td></tr>
+    <tr><td>4</td><td>Manavastra</td><td>Fire II and wind II</td><td>40</td><td>15 s</td><td>One bolt of 600 that flings what it hits out of the fight. The only thing that ends Maricha</td></tr>
   </table></div>
-  <p class="note">The number keys choose an astra today, so nothing moves: W stays "up". Fire kills, wind moves, Manava removes one.</p>
+  <p class="note">The number keys choose what is on the bow, as they do today: 1 is the plain arrow, then the astras in the order they were given. W stays "up". Fire kills, wind moves, Manava removes one.</p>
 </section>
 
 <section>
@@ -204,14 +204,14 @@ const D = Math.PI / 180, pol = (a, r) => [Math.sin(a * D) * r, Math.cos(a * D) *
 const LAMPS = [[-10.9, -10.2], [10.4, -11], [-10.2, 10.7], [11.1, 10.3]];
 const HP = { Rakshasa: 150, Pishacha: 70, Runner: 45, Archer: 90, Hurler: 320, Defiler: 120, Brute: 1000 };
 const NIGHTS = [
-  { t: 'The first watch', rank: 1, sides: [90], who: [['Rakshasa', 10], ['Pishacha', 8], ['Runner', 3], ['Brute', 1]], how: 'Four waves, one side at a time.' },
-  { t: 'Two fronts', rank: 1, sides: [90, 270], who: [['Rakshasa', 16], ['Pishacha', 12], ['Archer', 6], ['Runner', 6], ['Brute', 2]], how: 'Five waves, from two opposite sides together.' },
-  { t: 'Tataka', rank: 1, sides: [0], boss: [[180, 'Tataka', 8000]], who: [['Rakshasa', 12], ['Pishacha', 16], ['Hurler', 3]], how: 'Two waves from one side, then Tataka from the other. She throws boulders and trees, then goes unseen; lamplight and her footfalls show her.' },
-  { t: 'Filth from the sky', rank: 2, sides: [180, 90, 0], who: [['Rakshasa', 24], ['Defiler', 8], ['Hurler', 4], ['Archer', 8], ['Runner', 8], ['Brute', 5]], how: 'Six waves from three sides. Defilers cross every wall; hurlers stand off and batter them.' },
-  { t: 'The long night', rank: 2, sides: [0, 90, 180, 270], who: [['Rakshasa', 40], ['Pishacha', 30], ['Defiler', 12], ['Archer', 12], ['Hurler', 8], ['Runner', 12], ['Brute', 10]], how: 'Seven waves from all four sides, the brutes in pairs.' },
-  { t: 'The sixth night', rank: 4, sides: [0, 90, 180, 270], boss: [[135, 'Subahu', 18000], [225, 'Maricha', 13000]], who: [['Rakshasa', 32], ['Pishacha', 24], ['Archer', 10], ['Hurler', 6], ['Defiler', 8], ['Brute', 6]], how: 'Four waves, then the brothers together. Subahu rains blood on the fire; Maricha splits into three.' },
+  { t: 'The first watch', rank: 1, sides: [90], who: [['Rakshasa', 14], ['Pishacha', 12], ['Runner', 4], ['Brute', 2]], how: 'Five waves, one side at a time.' },
+  { t: 'Two fronts', rank: 1, sides: [90, 270], who: [['Rakshasa', 20], ['Pishacha', 16], ['Archer', 6], ['Runner', 6], ['Brute', 4]], how: 'Five waves, from two opposite sides together.' },
+  { t: 'Tataka', rank: 1, sides: [0], boss: [[180, 'Tataka', 6500]], who: [['Rakshasa', 12], ['Pishacha', 16], ['Hurler', 3]], how: 'Three waves, then Tataka from the other side. She throws boulders, then goes unseen; lamplight, the altar\u2019s fire and her footfalls show her.' },
+  { t: 'Filth from the sky', rank: 2.4, sides: [180, 90, 0], who: [['Rakshasa', 28], ['Defiler', 8], ['Hurler', 4], ['Archer', 8], ['Runner', 8], ['Brute', 5]], how: 'Six waves from three sides. Defilers cross every wall; hurlers stand off beyond the guards.' },
+  { t: 'The long night', rank: 2.3, sides: [0, 90, 180, 270], who: [['Rakshasa', 40], ['Pishacha', 30], ['Defiler', 12], ['Archer', 12], ['Hurler', 8], ['Runner', 12], ['Brute', 10]], how: 'Seven waves from all four sides, the brutes in pairs.' },
+  { t: 'The sixth night', rank: 3.8, sides: [0, 90, 180, 270], boss: [[135, 'Subahu', 30000], [225, 'Maricha', 18000]], who: [['Rakshasa', 32], ['Pishacha', 24], ['Archer', 10], ['Hurler', 6], ['Defiler', 8], ['Brute', 6]], how: 'Four waves, then the brothers together. Subahu rains blood on the fire; Maricha is never where he was, and makes two likenesses.' },
 ];
-const total = n => n.who.reduce((s, [k, c]) => s + HP[k] * c, 0) * n.rank + (n.boss || []).reduce((s, b) => s + b[2], 0);
+const total = n => Math.round(n.who.reduce((s, [k, c]) => s + HP[k] * c, 0) * n.rank) + (n.boss || []).reduce((s, b) => s + b[2], 0);
 const INCOME = [[['Start', 10]], [['Woodcutters', 12]], [['Workers', 16], ['Offerings', 8]], [['Workers', 16], ['Offerings', 32], ['Tataka’s hoard', 20]], [['Workers', 16], ['Offerings', 80]], [['Workers', 16], ['Offerings', 176]]];
 const MERIT = [0, 1, 2, 4, 8, 16], meritBy = n => MERIT.slice(0, n).reduce((s, v) => s + v, 0);
 const HEROES = [110, 110, 130, 170, 240, 330]; // the brothers' damage a second, about, as their powers grow
@@ -305,7 +305,7 @@ function draw() {
   const walls = !st ? 'No walls yet: the masons are still held' : 'The first walls' + (st > 1 ? ', and: ' + P.st2.toLowerCase() : '') + (night >= 5 ? '. All dressed stone' : '');
   $('info').innerHTML =
     `<h2><small>Night ${night} of 6</small>${n.t}</h2>
-     <div><h3>Who comes · ${Math.round(total(n) / 1000)}k health in all${n.rank > 1 ? ' · rank ' + (n.rank === 2 ? 'II' : 'III') : ''}</h3><div class="chips">${n.who.map(([k, c]) => `<b>${c} ${k}${c > 1 ? 's' : ''}</b>`).join('')}${(n.boss || []).map(b => `<b class="boss">${b[1]} · ${b[2].toLocaleString()}</b>`).join('')}</div><p style="margin-top:8px">${n.how}</p></div>
+     <div><h3>Who comes · ${Math.round(total(n) / 1000)}k health in all${n.rank > 1 ? ' · ' + n.rank + ' times as strong' : ''}</h3><div class="chips">${n.who.map(([k, c]) => `<b>${c} ${k}${c > 1 ? 's' : ''}</b>`).join('')}${(n.boss || []).map(b => `<b class="boss">${b[1]} · ${b[2].toLocaleString()}</b>`).join('')}</div><p style="margin-top:8px">${n.how}</p></div>
      <div><h3>The plan · ${P.t}</h3><p>${P.say}</p></div>
      <div><h3>Standing at nightfall</h3><ul><li>4 lamps</li><li>${walls}</li>${open ? `<li>${up.length} of ${open} plinths filled${up.length ? ': ' + [3, 2, 1].filter(cnt).map(l => cnt(l) + ' at level ' + l).join(', ') : ''}</li><li>Statues together: ${statueDps(P, night).toLocaleString()} damage a second</li>` : ''}</ul></div>
      <div><h3>Coins on day ${night}</h3><table class="ledger">${rows}</table></div>`;
@@ -319,9 +319,9 @@ function draw() {
 // ---- powers: eight chains of three circles. Fire II and wind II open Manava
 const POW = [
   { w: 'r', n: 'Bow', y: 9, from: 2, l: ['Arrows strike a quarter harder', 'Draws and looses a fifth faster', 'Every plain shot looses two arrows'] },
-  { w: 'r', n: 'Fire', key: '1', y: 25, from: 2, l: ['The burst reaches a third further', 'The ground burns for 4 s after', 'Double against brutes, Tataka and her sons'] },
-  { w: 'r', n: 'Wind', key: '2', y: 47, from: 4, l: ['Throws them back 12 paces, up from 8', 'What it throws is slowed for 3 s', 'A whirlwind that stays 3 s'] },
-  { w: 'r', n: 'Manava', key: '3', y: 36, x0: 70, from: 4, l: ['Learns the Manavastra: one bolt of 600 that flings what it hits out of the fight', 'Passes through a line of them', '900, and ready again in 9 s'] },
+  { w: 'r', n: 'Fire', key: '2', y: 25, from: 2, l: ['The burst reaches a third further', 'The ground burns for 4 s after', 'Double against brutes, Tataka and her sons'] },
+  { w: 'r', n: 'Wind', key: '3', y: 47, from: 4, l: ['Throws them back 12 paces, up from 8', 'What it throws is slowed for 3 s', 'A whirlwind that stays 3 s'] },
+  { w: 'r', n: 'Manava', key: '4', y: 36, x0: 70, from: 4, l: ['Learns the Manavastra: one bolt of 600 that flings what it hits out of the fight', 'Passes through a line of them', '900, and ready again in 9 s'] },
   { w: 'r', n: 'Body', y: 63, from: 2, l: ['A quarter more health', 'Astra power returns twice as fast', 'Takes a fifth less from every blow'] },
   { w: 'l', n: 'Bow', y: 13, from: 2, l: ['Arrows strike a quarter harder', 'Shoots from a quarter further', 'He does not tire'] },
   { w: 'l', n: 'Volley', y: 36, from: 2, l: ['Every 10 s, five arrows in a fan', 'Eight arrows', 'A volley every 6 s'] },

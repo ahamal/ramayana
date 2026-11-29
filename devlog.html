@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dev log · Ramayana</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css?v=8">
+<style>
+.log { max-width: 760px; margin: 0 auto; padding: 0 20px 70px; }
+.log h2 { font-size: 24px; color: var(--gold); margin: 34px 0 8px; }
+.log h3 { font: 14px Georgia, serif; letter-spacing: .1em; text-transform: uppercase; color: var(--saffron); margin: 22px 0 4px; }
+.log ul { margin: 0; padding-left: 20px; } .log li { margin: 4px 0; opacity: .9; }
+.log nav { margin-top: 10px; } .log p { opacity: .85; margin: 6px 0; }
+.log code { font: 14px ui-monospace, Menlo, monospace; color: var(--paper); background: rgba(255,255,255,.07); padding: 1px 5px; border-radius: 3px; }
+</style>
+</head>
+<body class="page">
+<header><a href="index.html">← RAMAYANA</a><h1>Dev log</h1>
+<p class="lede">Everything that is not the game itself: the plans, the workshop pages, the art studies, and a record of what was built when.</p></header>
+<div class="log">
+<h2>Pages</h2>
+<nav><a href="plan/six-nights.html"><b>Plan · The six nights board</b><span>Level 1 as a board: who comes each night, the three wall plans, the powers, and the numbers.</span></a>
+    <a href="plan/build.html"><b>Plan · Build order</b><span>What is being built, in what order, and where each part lives.</span></a>
+    <a href="level1.html"><b>Level 1 · Siddhashrama</b><span>The first level, under construction: the clearing with Rama under your control.</span></a>
+    <a href="sandbox.html"><b>Sandbox</b><span>The character workshop: Rama, Vishwamitra and every enemy, with dummies and targets to try the weapons on.</span></a>
+    <a href="art3d.html"><b>Artwork III · 3D study</b><span>Rama and Vishwamitra as stylised 3D figures on a temple dais at dusk. Drag to orbit.</span></a>
+    <a href="firelight.html"><b>Artwork II · Firelight</b><span>A fresh direction: posed, cel-shaded figures in firelit and moonlit forest scenes.</span></a>
+    <a href="art.html"><b>Artwork I · Traditional styles</b><span>Every character of level 1, drawn in six art styles to choose from.</span></a>
+    <a href="game.html"><b>Prototype</b><span>The first playable experiment: the six nights of Siddhashrama.</span></a>
+    <a href="levels.html"><b>Levels</b><span>The six-level campaign plan.</span></a>
+</nav>
+
+<h2>Record</h2>
+
+<h3>29 November 2026 · Level 1 becomes the six nights</h3>
+<ul>
+<li><b>Six nights.</b> Each night has its own wave table, in <code>src/live/nights.js</code>. Later nights bring stronger ranks of the same demons. After the sixth, the rite is complete and the level is won.</li>
+<li><b>The three great ones.</b> Tataka on the third night: boulders from afar, then unseen, shown by lamplight, by the altar's fire and by a blow. Subahu and Maricha on the sixth: Subahu fouls the fire with a rain of blood and burns twice as fast in the fire astra; Maricha is never where he was, makes two likenesses, and cannot be killed, only flung by the Manavastra. All in <code>bosses.js</code>.</li>
+<li><b>The fort.</b> When the masons are freed Rama chooses one of three plans, the Star, the Ring or the Lotus. The masons raise it: first walls at once, the second stage on the fourth morning, finer stone on the fifth. Whatever breaks at night stands again at dawn. In <code>fort.js</code>.</li>
+<li><b>Sixteen plinths in eight pairs.</b> Mace-bearers at the openings, archers behind the walls; the kind is fixed by the plan. Build for 5 coins, promote for 10 and 20. Each level doubles a guardian's health and blow.</li>
+<li><b>Stone guardians redone.</b> The mace-bearer is a two-armed door-guardian. Level two is gilded and taller; level three taller again, in paler stone, with a ring of flame-points behind him.</li>
+<li><b>Powers.</b> The brahmins' chanting earns merit each night (1, 2, 4, 8, 16). It buys eight powers of three levels for the two brothers, on a screen of circles and branches that opens each morning and with P. Fire and wind at their second level open the Manavastra. In <code>powers.js</code>.</li>
+<li><b>Astras.</b> Fire from the sage on the first day, wind on the fourth morning, Manava from the powers (or from the sage on the sixth morning if it was never opened).</li>
+<li><b>Coins that grow.</b> The workers' day, and offerings from the valley that double each morning and are paid in full only if the fire ended the night above three quarters. Tataka's hoard on the fourth morning.</li>
+<li><b>A brother brought down</b> sinks where he stands for ten seconds and gets up at half health.</li>
+<li><b>Earlier the same day:</b> Rama shoots on his own; G sends the other brother to guard where the pointer is; freed captives run; a woodcutter brings word of the two far camps on the second morning.</li>
+<li><b>A trial tool.</b> <code>tools/sim.js</code> plays whole nights with nobody at the keys, in seconds, and reports how low the fire went. The strength of nights 4 to 6 was set with it.</li>
+</ul>
+<p><b>Not yet done:</b> sound; lamp promotions; a proper fall for the brothers (they sit); the three great ones share the brute's and the archer's bodies and animations, with their own heads and colours; balance has been tried by the tool, not yet by hand.</p>
+
+<h3>28 November 2026</h3>
+<ul><li>Day two, guards and walls, a pattern on the ground to build on; a choice of guard on cards; new stonework.</li></ul>
+<h3>25 November 2026</h3>
+<ul><li>The night, the four signs, pathfinding. The masons' workshop. Brahmins at the fire. The rakshasa archer, the runner with his bucket, the stone-hurler. Fires that show their health.</li></ul>
+<h3>20 to 23 November 2026</h3>
+<ul><li>Level 1's map between two rivers, the hermitage, the demons' camp and its prisoners, the arrival scene and dialogue, terrain, the minimap, coins, the astra gift.</li><li>The shared files, the sandbox, collision, Lakshmana on his own; the pishacha, defiler and brute.</li></ul>
+<h3>19 November 2026</h3>
+<ul><li>The prototype, the art studies, the character sandbox, the first rakshasa.</li></ul>
+</div>
+</body>
+</html>

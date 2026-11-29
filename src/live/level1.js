@@ -3220,6 +3220,8 @@ function goal() {
   // every lamp stands, dark: the night is his to begin when he is ready
   if (NIGHT.on) return WAVE.msg;
   // (said before the first night only: after that he knows)
+  // (and by day, when the brahmins' chanting has earned something not yet spent, where to spend it)
+  if (POWER.open && powerLeft() > 0) return 'Press <kbd>P</kbd> for the brothers’ powers.';
   return !LAMPS.every((l) => l.ready) || dayN() > 1 ? '' : 'Call the night from any of the four symbols.';
 }
 
@@ -4848,6 +4850,16 @@ function tipsUpdate() {
   if (k !== 'build') TIPS.t.build = 0;
   if (TIPS.t.agni > 6) TIPS.agni = true;
   if (TIPS.t.move > 6) TIPS.moved = true;
+  // (at one of the fort's plinths, what holding fire there will do, for as long as he stands at it)
+  const sl = !LOCK && !talking() && STOCK.at && STOCK.at.slot ? STOCK.at : null;
+  if (sl)
+    return tip(
+      STOCK.n < sl.cost
+        ? 'This needs more coins than you have.'
+        : sl.lv
+          ? `Hold <kbd>Space</kbd> or the mouse to raise this guardian to level ${sl.lv + 1}.`
+          : `Hold <kbd>Space</kbd> or the mouse to stand ${sl.kind === 'tower' ? 'an archer' : 'a mace-bearer'} here.`,
+    );
   // a hint, while it lasts; otherwise the goal
   tip(
     !k || TIPS.t[k] > 6
