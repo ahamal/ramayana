@@ -4063,6 +4063,10 @@ function nightUpdate(dt) {
     NIGHT.on = NIGHT.go = NIGHT.dawn = NIGHT.done = false;
     NIGHT.t = -1;
     NIGHT.day = dayN() + 1;
+    // (a new day: the fire is whole again, and what was broken in the night stands again)
+    FIRE.hp = FIRE.max;
+    if (typeof fortDawn === 'function') fortDawn();
+    if (NIGHT.won) victory();
     WAVE.i = -1;
     WAVE.st = 'off';
     WAVE.msg = '';
@@ -4088,27 +4092,27 @@ const FIRE = { hp: 100, max: 100, s: 1 },
   WAVE = { i: -1, st: 'off', t: 0, msg: '', a0: 0, q: [], live: [] },
   WAVE_R = 30,
   // each wave: [kind, how many, side (in quarter turns from the night's first side), seconds after the wave begins]
-  WAVES = [
-    [['grunt', 2, 0, 0], ['grunt', 2, 0, 4], ['grunt', 2, 0, 8]],
-    [['pish', 4, 1, 0], ['pish', 4, 3, 7], ['runner', 2, 2, 11]],
-    [['grunt', 3, 0, 0], ['defiler', 2, 2, 0], ['grunt', 3, 2, 3], ['archer', 2, 1, 4], ['defiler', 1, 0, 5], ['hurler', 1, 3, 6]],
-    [['grunt', 3, 1, 0], ['brute', 1, 1, 2], ['runner', 3, 3, 4], ['grunt', 3, 1, 6]],
-    [['brute', 1, 0, 0], ['pish', 4, 2, 0], ['defiler', 2, 1, 4], ['archer', 3, 2, 6], ['hurler', 2, 1, 7], ['pish', 4, 0, 8], ['brute', 1, 3, 10], ['defiler', 2, 3, 13]],
-  ],
+  // (who comes: see nights.js. One table for each of the six nights)
+  wavesOf = () => nightOf(dayN()).waves,
   sideOf = (q) => WAVE.a0 + (q * Math.PI) / 2,
   sideName = (a) => (Math.abs(Math.cos(a)) > Math.abs(Math.sin(a)) ? (Math.cos(a) > 0 ? 'east' : 'west') : Math.sin(a) > 0 ? 'south' : 'north');
 SPAWN_MAX = 70;
 function waveDemon(kind, a) {
   const b = a + R(-0.16, 0.16),
     r = WAVE_R + R(-2, 2),
-    d = spawn(0, kind, V3(Math.cos(b) * r, 0, Math.sin(b) * r));
+    N = nightOf(dayN());
+  // (a later night's demons are of its rank: see rankUp, in nights.js)
+  SPAWN_K = N.hp >= 4 ? 1.12 : N.hp >= 2 ? 1.06 : 1;
+  const d = spawn(0, kind, V3(Math.cos(b) * r, 0, Math.sin(b) * r));
+  SPAWN_K = 1;
   if (!d) return;
   d.wave = true;
+  if (!d.boss) rankUp(d, N.hp, N.dmg);
   d.g.rotation.y = Math.atan2(-d.g.position.x, -d.g.position.z);
   // the moment a blow of his lands: on the brother he is fighting, on the lamp he is at, or on the fire
   d.onHit = () => {
     const P = d.g.position,
-      [lo, hi] = d.def.dmg;
+      [lo, hi] = d.def.dmg.map((v) => v * (d.dmgK || 1));
     if (d.foe) {
       const hp = d.foe.group.position;
       if (apart(hp, P) > d.rng + 0.8) return;
@@ -4258,8 +4262,7 @@ function waveUpdate(dt) {
     FIRE.hp = Math.min(FIRE.max, FIRE.hp + dt * 1.2);
     if (W.t <= 0) {
       W.i++;
-      // (each later night is heavier: half as many again of everything, for each night after the first)
-      W.q = WAVES[W.i].map((g) => [g[0], Math.ceil(g[1] * (1 + 0.5 * (dayN() - 1))), g[2], g[3]]);
+      W.q = wavesOf()[W.i].map((g) => [...g]);
       W.st = 'fight';
       W.t = 0;
     }
@@ -4271,7 +4274,7 @@ function waveUpdate(dt) {
         for (let i = 0; i < g[1]; i++) waveDemon(g[0], sideOf(g[2]));
       }
     if (!W.q.length && !W.live.length) {
-      if (W.i < WAVES.length - 1) {
+      if (W.i < wavesOf().length - 1) {
         W.msg = '';
         W.st = 'lull';
         W.t = 6;
@@ -4282,6 +4285,7 @@ function waveUpdate(dt) {
         NIGHT.dawn = true;
         NIGHT.done = true;
         sageEyes(false);
+        dawnPay();
         coinsHome();
         // (and with the day the lamps go out, a wisp of smoke from each)
         for (const l of LAMPS)
@@ -4293,6 +4297,37 @@ function waveUpdate(dt) {
       }
     }
   }
+}
+// What the dawn pays (the amounts are in nights.js). The workers' day is paid whole, at the wood store and the masons' yard as
+// before. The valley's offerings come from the altar itself: in full if the fire ended the night above three quarters, and
+// less as it ended lower. The brahmins' chanting adds to the brothers' merit, which is never shown on the screen. After the
+// sixth night there is nothing to pay: the rite is complete
+const campFree = (look) => CAMPS.some((c) => !c.first && c.rescued && c.prisoners[0].look === look);
+function dawnPay() {
+  const next = dayN() + 1;
+  if (next > LAST_NIGHT) {
+    NIGHT.won = true;
+    return;
+  }
+  const r = FIRE.hp / FIRE.max,
+    off = Math.round(DAWN.offer[next] * Math.min(1, r / 0.75)),
+    m = Math.min(off, 14);
+  STOCK.pend = DAWN.wood;
+  STOCK.pendS = campFree('mason') ? DAWN.stone : 0;
+  for (let i = 0; i < m; i++) coinToCounter(tmpB.set(R(-1.2, 1.2), 1.6, R(-1.2, 1.2)), Math.floor(off / m) + (i < off % m ? 1 : 0), 0.6 + i * 0.08);
+  if (campFree('brahmin')) POWER.merit += DAWN.merit[next];
+}
+// The sixth night is over and the fire still burns: the rite is complete
+function victory() {
+  if (NIGHT.end) return;
+  NIGHT.end = LOCK = true;
+  const o = document.createElement('div');
+  o.style.cssText =
+    'position:fixed;inset:0;z-index:55;display:grid;place-items:center;background:rgba(255,236,200,0);transition:background 1.6s;color:#2a1c10;text-align:center;font:500 34px/1.4 var(--f, Marcellus, Georgia, serif)';
+  o.innerHTML =
+    '<div>The rite is complete.<br><span style="font-size:20px;opacity:.8">Six nights the fire burned, and the sons of Dasharatha kept it.</span><br><a href="index.html" style="display:inline-block;margin-top:24px;padding:10px 24px;border-radius:999px;background:rgba(22,22,24,.88);color:#ffd08a;text-decoration:none;font:600 18px var(--f, Marcellus, Georgia, serif)">Jai Shree Ram</a></div>';
+  document.body.append(o);
+  requestAnimationFrame(() => (o.style.background = 'rgba(255,236,200,.82)'));
 }
 // The end of a night: what was gathered that day is counted into Tejas all at once
 function nightTally() {

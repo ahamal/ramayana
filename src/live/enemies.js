@@ -572,8 +572,8 @@ function makeDefiler(d, seed) {
 const FOES = {
   grunt: { hp: 150, dmg: [34, 42], speed: 2.6, reach: 5.4, swing: 1.05, radius: 0.4, mass: 1, aimY: 1.1, barY: 2.15 },
   brute: { hp: 1000, dmg: [100, 120], speed: 2.2, reach: 6.0, swing: 1.7, radius: 0.75, mass: 12, aimY: 1.82, barY: 3.55 },
-  pish: { hp: 100, dmg: [20, 26], speed: 3.0, reach: 4.8, swing: 1.4, radius: 0.34, mass: 1, aimY: 0.45, barY: 1.15 },
-  defiler: { hp: 100, dmg: [20, 26], speed: 3.2, reach: 2.5, swing: 2.6, radius: 0, mass: 0, aimY: 1.55, barY: 2.35 },
+  pish: { hp: 70, dmg: [20, 26], speed: 3.6, reach: 4.8, swing: 1.4, radius: 0.34, mass: 1, aimY: 0.45, barY: 1.15 },
+  defiler: { hp: 120, dmg: [20, 26], speed: 3.2, reach: 2.5, swing: 2.6, radius: 0, mass: 0, aimY: 1.55, barY: 2.35 },
   // the archer stands off (reach is how near he comes before he stops and shoots) and looses one arrow every `swing` seconds
   // the runner is small, quick (quicker than the brothers) and frail, and has eyes only for a fire: he carries a bucket of water to it
   // (his health is set by the brothers' arrows: Rama's does 48 to 56 and Lakshmana's 30 to 36, so 45 is one of Rama's
@@ -587,6 +587,7 @@ const FOES = {
 // a level may name the spot (at) instead of the angle; the enemy then simply stands there, with no flash of arrival
 // how many enemies may be about at once: a level with several camps raises it
 let SPAWN_MAX = 16;
+const BOSS_MAKE = {};
 function spawn(a, kind, at) {
   const pi = kind === 'pish',
     br = kind === 'brute';
@@ -617,7 +618,10 @@ function spawn(a, kind, at) {
     def: FOES[kind] || FOES.grunt,
   };
   dummies.push(d);
-  (pi ? makePish : kind === 'defiler' ? makeDefiler : makeGrunt)(d, Math.random() * 9);
+  // (a later night's demons are a little bigger: see nights.js)
+  d.k *= typeof SPAWN_K === 'number' ? SPAWN_K : 1;
+  // (the three great ones have their own makers: see bosses.js)
+  (BOSS_MAKE[kind] || (pi ? makePish : kind === 'defiler' ? makeDefiler : makeGrunt))(d, Math.random() * 9);
   if (at) return d;
   const c = pi ? 0x6fd09a : 0x9a5ad0;
   tmpA.copy(g.position).setY(1);
@@ -1085,7 +1089,7 @@ function stoneThrow(d, tx, tz, up) {
   m.scale.copy(d.club.scale);
   m.castShadow = true;
   scene.add(m);
-  STONES.push({ m, gy, from: m.position.clone(), to, t: 0, by: d, dmg: d.def.dmg, spin: V3(Math.random() * 4, Math.random() * 4, Math.random() * 4) });
+  STONES.push({ m, gy, from: m.position.clone(), to, t: 0, by: d, dmg: d.def.dmg.map((v) => v * (d.dmgK || 1)), spin: V3(Math.random() * 4, Math.random() * 4, Math.random() * 4) });
 }
 function stonesUpdate(dt) {
   for (let i = STONES.length - 1; i >= 0; i--) {
@@ -1195,7 +1199,7 @@ function foeShoot(d) {
   if (!d.foe) return;
   const m = new THREE.Group(),
     q = d.foe.group.position,
-    [lo, hi] = d.def.dmg;
+    [lo, hi] = d.def.dmg.map((v) => v * (d.dmgK || 1));
   d.club.localToWorld(m.position.set(0, 0, 0.1));
   const v = V3(q.x, q.y + 1.15, q.z).sub(m.position).normalize();
   m.add(new THREE.Mesh(FOE_SHAFT, FOE_SHAFT_M), new THREE.Mesh(FOE_TRAIL, FOE_TRAIL_M));
@@ -1548,7 +1552,7 @@ function gruntUpdate(dt) {
       // (the ground shakes under a planted blow; a swing thrown on the run, which may be far from anyone, barely stirs it)
       shake = Math.max(shake, !attacking ? 0.03 : d.br ? 0.14 : 0.05);
       // the moment the blow lands: a level that wants it to hurt someone says how
-      if (d.stat && !d.stat.dead) statueHurt(d.stat, Math.round(d.def.dmg[0] + Math.random() * (d.def.dmg[1] - d.def.dmg[0])));
+      if (d.stat && !d.stat.dead) statueHurt(d.stat, Math.round((d.def.dmg[0] + Math.random() * (d.def.dmg[1] - d.def.dmg[0])) * (d.dmgK || 1)));
       if (d.onHit) d.onHit();
       if (d.sk === 2) {
         tmpA.y = 0.08;
