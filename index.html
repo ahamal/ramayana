@@ -9,9 +9,9 @@
 <style>
 /* the title screen: night over the hermitage, the fire burning in the middle of it */
 html, body { height: 100%; }
-body.title { margin: 0; overflow: hidden; background: #0b0c18; color: var(--paper); display: grid; place-items: center; }
+body.title { margin: 0; overflow-x: hidden; overflow-y: auto; background: #0b0c18; color: var(--paper); display: grid; justify-items: center; align-items: start; }
 #sky { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-.t-main { position: relative; z-index: 1; text-align: center; padding: 24px 20px; max-width: 760px; }
+.t-main { position: relative; z-index: 1; text-align: center; padding: max(20px, 7vh) 20px 150px; max-width: 760px; }
 .t-main .dev { font-size: clamp(26px, 4vw, 38px); color: var(--saffron); margin: 0; letter-spacing: .04em; }
 .t-main h1 { font: 400 clamp(54px, 13vw, 128px)/1 Marcellus, Georgia, serif; letter-spacing: .09em; margin: 4px 0 0; color: var(--gold); text-shadow: 0 0 60px rgba(255, 140, 30, .5), 0 2px 0 rgba(0, 0, 0, .4); }
 .t-main .sub { font: 400 clamp(17px, 2.4vw, 22px)/1.4 Marcellus, Georgia, serif; letter-spacing: .2em; text-transform: uppercase; opacity: .85; margin: 10px 0 0; }
@@ -22,7 +22,7 @@ body.title { margin: 0; overflow: hidden; background: #0b0c18; color: var(--pape
 .play small { display: block; font: 13px Georgia, serif; letter-spacing: .14em; text-transform: uppercase; opacity: .7; margin-top: 2px; }
 .keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 30px auto 0; max-width: 620px; font: 14px/1.5 Georgia, serif; opacity: .72; }
 .keys b { font: 600 12px ui-monospace, Menlo, monospace; color: var(--gold); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; margin-right: 6px; }
-.foot { position: fixed; z-index: 1; left: 0; right: 0; bottom: 14px; text-align: center; font: 13px Georgia, serif; letter-spacing: .1em; opacity: .6; }
+.foot { position: fixed; z-index: 2; right: 18px; bottom: 12px; text-align: right; font: 13px Georgia, serif; letter-spacing: .1em; opacity: .6; margin: 0; }
 .foot a { text-decoration: none; }
 </style>
 </head>
@@ -58,15 +58,15 @@ function draw(t) {
   g.fillStyle = sky; g.fillRect(0, 0, W, H);
   for (const s of stars) { g.globalAlpha = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(t * s.s + s.p)); g.fillStyle = '#fff3df'; g.beginPath(); g.arc(s.x, s.y, s.r, 0, 6.283); g.fill(); }
   g.globalAlpha = 1;
-  const fx = W / 2, fy = H * 0.86, fl = 0.9 + 0.1 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 13.1);
+  const fx = W / 2, fy = H * 0.97, fl = 0.9 + 0.1 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 13.1);
   const glow = g.createRadialGradient(fx, fy, 0, fx, fy, Math.max(W, H) * 0.62 * fl);
   glow.addColorStop(0, 'rgba(255,170,70,.55)'); glow.addColorStop(0.25, 'rgba(255,120,40,.22)'); glow.addColorStop(1, 'rgba(255,120,40,0)');
   g.fillStyle = glow; g.fillRect(0, 0, W, H);
   g.fillStyle = '#080a12';
-  const base = H * 0.8;
+  const base = H * 0.9;
   for (const tr of trees) { g.beginPath(); g.ellipse(tr.x, base - tr.h * 0.55, tr.w * 0.62, tr.h * 0.62, 0, 0, 6.283); g.fill(); g.fillRect(tr.x - tr.w * 0.06, base - tr.h * 0.2, tr.w * 0.12, tr.h * 0.3); }
   g.fillRect(0, base, W, H - base);
-  const u = Math.min(W, H) / 900;
+  const u = Math.min(W, H * 1.4) / 1500;
   for (const [w, h, c] of [[70, 150, 'rgba(255,120,30,.85)'], [44, 110, 'rgba(255,190,80,.9)'], [20, 60, 'rgba(255,240,200,.95)']]) {
     g.fillStyle = c; g.beginPath();
     g.moveTo(fx - w * u, fy);

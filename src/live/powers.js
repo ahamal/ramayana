@@ -126,7 +126,7 @@ function powersShow(done) {
   if (!POWER.css) {
     POWER.css = document.createElement('style');
     POWER.css.textContent = `
-    #powers { position: fixed; inset: 0; z-index: 32; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; box-sizing: border-box;
+    #powers { position: fixed; inset: 0; z-index: 32; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px; padding: 16px; box-sizing: border-box; overflow-y: auto;
       background: rgba(12, 12, 14, .8); color: #fff3df; font-family: var(--f, Marcellus, Georgia, serif); user-select: none; opacity: 0; transition: opacity .25s; }
     #powers.on { opacity: 1; }
     #powers h2 { margin: 0; font: 600 15px var(--f, Marcellus, Georgia, serif); letter-spacing: .22em; text-transform: uppercase; color: #ffd08a; }
@@ -135,7 +135,7 @@ function powersShow(done) {
     #powers .g > div { background: rgba(24, 24, 26, .92); border-radius: 10px; padding: 8px 10px 4px; }
     #powers .g > div:first-child { flex: 104; } #powers .g > div:last-child { flex: 72; }
     #powers .g b { font: 600 12px var(--f, Marcellus, Georgia, serif); letter-spacing: .16em; text-transform: uppercase; color: #ffd08a; opacity: .8; }
-    #powers svg { display: block; width: 100%; height: auto; }
+    #powers svg { display: block; width: 100%; height: auto; max-height: 46vh; }
     #powers .info { min-height: 3.2em; width: min(760px, 100%); text-align: center; font: 500 19px/1.35 var(--f, Marcellus, Georgia, serif); }
     #powers .info small { display: block; font-size: 15px; opacity: .75; }
     #powers button { font: 600 16px var(--f, Marcellus, Georgia, serif); padding: 8px 22px; border-radius: 999px; border: none; cursor: pointer; background: #ffd08a; color: #1a1a1c; }
