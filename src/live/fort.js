@@ -43,7 +43,7 @@ const FORT_PLANS = (() => {
         maces.push(['statue', 1, [...m1, a], [...m2, a]]);
         archs.push(['tower', 2, [...pol(45 * k, 19.6), 45 * k], [...pol(45 * k + 45, 19.6), 45 * k + 45]]);
       }
-      return { w, p: [maces[0], maces[1], maces[2], archs[0], maces[3], archs[1], archs[2], archs[3]] };
+      return { w, gates: gates.map((k) => 22.5 + 45 * k), p: [maces[0], maces[1], maces[2], archs[0], maces[3], archs[1], archs[2], archs[3]] };
     },
     octagon = (R, st, gates) => {
       const v = Array.from({ length: 8 }, (_, k) => pol(22.5 + 45 * k, R)),
@@ -74,7 +74,7 @@ const FORT_PLANS = (() => {
         maces[c] = ['statue', 1, [...m1, c], [...m2, c]];
         w.push([2, ...s1, ...s2]);
       }
-      return { w, p: [maces[90], maces[270], maces[180], archs[135], maces[0], archs[45], archs[315], archs[225]] };
+      return { w, gates: [0, 90, 180, 270], p: [maces[90], maces[270], maces[180], archs[135], maces[0], archs[45], archs[315], archs[225]] };
     };
   return [
     { name: 'The Star', says: 'Eight points. Every other notch is a gate, and the walls close in on whoever enters.', ...star() },
@@ -82,6 +82,7 @@ const FORT_PLANS = (() => {
       name: 'The Ring',
       says: 'Two rings, their gates a quarter turn apart. Whoever enters must walk round under your archers.',
       w: [...octagon(18.5, 1, 'NS'), ...octagon(26, 2, 'EW')],
+      gates: [0, 180],
       p: [
         ['statue', 1, [-3.4, -14.9, 180], [3.4, -14.9, 180]],
         ['statue', 1, [-3.4, 14.9, 0], [3.4, 14.9, 0]],

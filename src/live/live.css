@@ -11,6 +11,10 @@
   #summon span { font: 12px Marcellus, serif; letter-spacing: .14em; text-transform: uppercase; opacity: .7; margin-right: 4px; }
   #summon button { border-color: rgba(200, 150, 255, .5); }
   #summon button:active { background: #b98aff; color: #1a0f24; }
+  /* the sandbox's own row for Tataka, under the summon bar: what she is doing, and whether the camera is on her */
+  #tk, #br { position: fixed; right: 16px; top: 64px; display: flex; flex-wrap: wrap; justify-content: flex-end; max-width: min(760px, calc(100vw - 32px)); gap: 6px; align-items: center; padding: 8px 10px; background: rgba(22,22,24, .5); border-radius: 6px; backdrop-filter: blur(5px); }
+  #br { top: 116px; }
+  #tk span, #br span { font: 12px Marcellus, serif; letter-spacing: .14em; text-transform: uppercase; opacity: .7; margin-right: 4px; }
   #hud { left: 0; right: 0; bottom: 14px; margin: 0 auto; width: fit-content; flex-direction: column; align-items: center; max-width: calc(100vw - 24px); box-sizing: border-box; }
   #hud .row, #arrows, #who, #tabs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
   #hud .row { gap: 14px; }

@@ -644,7 +644,7 @@ function brain(h, dt) {
     // how much room the most pressing enemy still leaves him: below nothing, something is inside the distance he keeps from it
     room = 1e9;
   for (const d of grunts) {
-    if (d.dead || d.flung || d.asleep) continue;
+    if (d.dead || d.flung || d.asleep || d.hid) continue;
     const l = Math.hypot(d.g.position.x - P.x, d.g.position.z - P.z);
     // on a big map, enemies too far off to matter are not his concern: he does not go after one until it is only a little
     // beyond his reach
@@ -921,7 +921,7 @@ function heroStep(dt) {
     if (SELF && !LOCK && !byHand() && move !== 'sit') {
       let bd = CUR.range;
       for (const d of grunts) {
-        if (d.dead || d.flung || d.asleep) continue;
+        if (d.dead || d.flung || d.asleep || d.hid) continue;
         const l = Math.hypot(d.g.position.x - rama.position.x, d.g.position.z - rama.position.z);
         if (l < (d === selfT ? bd / 0.6 : bd) && l <= CUR.range) {
           bd = d === selfT ? l * 0.6 : l;
@@ -953,7 +953,7 @@ function heroStep(dt) {
       let best = null,
         bd = 5;
       for (const d of grunts) {
-        if (d.dead || d.flung) continue;
+        if (d.dead || d.flung || d.hid) continue;
         const l = Math.hypot(d.g.position.x - tmp.x, d.g.position.z - tmp.z);
         if (l < bd) {
           bd = l;
@@ -1335,7 +1335,7 @@ function shotsUpdate(dt) {
     const K = s.K,
       p0 = tmp.copy(s.g.position);
     s.t += dt;
-    if (s.lock && (s.lock.dead || s.lock.flung)) s.lock = null;
+    if (s.lock && (s.lock.dead || s.lock.flung || s.lock.hid)) s.lock = null;
     let struck = null;
     if (s.lock) {
       const sp = s.v.length(),
@@ -1396,8 +1396,10 @@ function shotsUpdate(dt) {
         if (
           !d.flung &&
           !d.dead &&
-          Math.hypot(q.x - d.g.position.x, q.z - d.g.position.z) < 0.42 &&
-          q.y - d.g.position.y < 1.85 &&
+          !d.hid &&
+          // (something vast, as Tataka is, is wider and taller to hit: its own measure says how much)
+          Math.hypot(q.x - d.g.position.x, q.z - d.g.position.z) < ((d.def && d.def.hitR) || 0.42) &&
+          q.y - d.g.position.y < ((d.def && d.def.hitH) || 1.85) &&
           q.y - d.g.position.y > -0.5
         ) {
           hitP = q.clone();

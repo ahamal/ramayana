@@ -99,8 +99,150 @@ $('summon').onclick = (e) => {
     // (an archer statue: further out, and round the other way)
     const a = -0.6 - STATUES.length * 0.9;
     makeTower(Math.sin(a) * 12, Math.cos(a) * 12, a, 1 + (STATUES.length % 3));
-  } else if (k) summon(k);
+  } else if (k === 'tataka') tkCall();
+  else if (k === 'sons') {
+    if (!BR && HAS_BROS) {
+      BR = BROS.pair(0, -22);
+      rowShow('br', true);
+      brUi();
+    }
+  }
+  else if (k) summon(k);
 };
+// Tataka: she is called up beyond the fire, facing it, and stays until she is sent away. Her own row of buttons says what
+// she does: stand, walk (up and down a line across the far side of the fire), strike either way, or roar. "Look at her"
+// puts the camera on her, and takes it off again
+let TK = null;
+// (where the camera looks when it is on her: her middle, not her feet)
+const TK_AT = V3();
+function tkCall() {
+  if (TK && TATAKA.ALL.includes(TK)) return;
+  // (she is the same Tataka the level has, whole, but here she does nothing until she is told to)
+  const d = spawn(0, 'tataka', V3(0, 0, -13));
+  d.g.rotation.y = 0;
+  TK = d.tk;
+  TK.F.manual = true;
+  puff(tmpA.set(0, 3, -13), 0x9a5ad0, 60, 6, 0.9, -1, 2);
+  rowShow('tk', true);
+  tkUi();
+}
+function tkUi() {
+  const live = TK && TATAKA.ALL.includes(TK);
+  document
+    .querySelectorAll('#tk button')
+    .forEach((b) => b.classList.toggle('on', !!live && (b.dataset.a === 'look' ? CAM === TK_AT : b.dataset.a === 'fight' ? !TK.F.manual : b.dataset.a === TK.mode)));
+}
+$('tk').onclick = (e) => {
+  e.stopPropagation();
+  const a = e.target.dataset.a;
+  if (!a || !TK || !TATAKA.ALL.includes(TK)) return;
+  if (a === 'idle') {
+    TK.mode = 'idle';
+    TK.to = null;
+  } else if (a === 'walk') {
+    TK.mode = 'walk';
+    TK.to = { x: TK.g.position.x > 0 ? -12 : 12, z: -13 };
+    TK.onArrive = (t) => (t.to = { x: t.to.x > 0 ? -12 : 12, z: -13 });
+  } else if (a === 'look') {
+    CAM = CAM === TK_AT ? null : TK_AT;
+    // (and from lower and nearer, so that she is seen whole and from the front)
+    if (CAM) {
+      pitch = 0.22;
+      dist = 17;
+    }
+  } else if (a === 'gone') {
+    if (CAM === TK_AT) CAM = null;
+    TATAKA.gone(TK);
+    TK = null;
+    rowShow('tk', false);
+  } else if (['sweep', 'slam', 'roar'].includes(a)) TATAKA.act(TK, a);
+  else {
+    // (a move of her fight, or the whole fight left to her)
+    if (a !== 'fight' && a !== 'kill' && a !== 'stun') {
+      TK.mode = 'idle';
+      TK.to = null;
+    }
+    TATAKA.order(TK, a);
+  }
+  tkUi();
+};
+$('tk').onpointerdown = (e) => e.stopPropagation();
+// The sons of Tataka, together: they are called up beyond the fire, dancing, and their own row of buttons says what
+// they do. (Their fight is not here yet: this is the two of them and how they move.)
+// (Their button and their row are put on the page from here, and not written into it: the page itself is kept by the
+// browser from one visit to the next, and an old copy of it has neither. If the old page did not ask for their file
+// at all, there is nothing to show until the page is loaded afresh, and it says so)
+const HAS_BROS = typeof BROS !== 'undefined';
+if (!document.querySelector('#summon [data-k=sons]')) {
+  const b = document.createElement('button');
+  b.dataset.k = 'sons';
+  b.textContent = HAS_BROS ? 'The sons' : 'The sons (reload the page: Cmd+Shift+R)';
+  $('summon').insertBefore(b, document.querySelector('#summon [data-k=statue]'));
+}
+if (!$('br')) {
+  const d = document.createElement('div');
+  d.id = 'br';
+  d.style.display = 'none';
+  d.innerHTML =
+    '<span>The sons</span><button data-a="dance">Dance</button><button data-a="angry">Angry</button><button data-a="charge">Charge</button><button data-a="foul">Foul the fire</button><button data-a="su">Subahu falls</button><button data-a="ma">Maricha falls</button><button data-a="look">Look at them</button><button data-a="gone">Send away</button>';
+  document.body.append(d);
+}
+// (Both rows are placed and dressed from here too, and not by the stylesheet: the browser keeps that from one visit to
+// the next as well, and with an old copy of it these rows were on the page but lay unstyled underneath everything)
+for (const [id, top] of [
+  ['tk', 64],
+  ['br', 116],
+]) {
+  const el = $(id);
+  if (!el) continue;
+  Object.assign(el.style, { position: 'fixed', right: '16px', top: top + 'px', zIndex: 5, flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: '6px', padding: '8px 10px', maxWidth: 'min(760px, calc(100vw - 32px))', background: 'rgba(22,22,24,.5)', borderRadius: '6px', backdropFilter: 'blur(5px)' });
+  const sp = el.querySelector('span');
+  if (sp) Object.assign(sp.style, { font: '12px Marcellus, serif', letterSpacing: '.14em', textTransform: 'uppercase', opacity: 0.7, marginRight: '4px' });
+}
+// (shown as a row of buttons, and hidden, by these)
+const rowShow = (id, on) => ($(id).style.display = on ? 'flex' : 'none');
+// (and a button for their fight, whichever copy of the page this is)
+if (!document.querySelector('#br [data-a=fight]')) {
+  const b = document.createElement('button');
+  b.dataset.a = 'fight';
+  b.textContent = 'Fight';
+  $('br').insertBefore(b, document.querySelector('#br [data-a=look]'));
+}
+let BR = null;
+const BR_AT = V3();
+function brUi() {
+  document.querySelectorAll('#br button').forEach((b) => b.classList.toggle('on', !!BR && (b.dataset.a === 'look' ? CAM === BR_AT : b.dataset.a === 'fight' ? !!BR.own : b.dataset.a === BR.mode)));
+}
+$('br').onclick = (e) => {
+  e.stopPropagation();
+  const a = e.target.dataset.a;
+  if (!a || !BR) return;
+  if (a === 'look') {
+    CAM = CAM === BR_AT ? null : BR_AT;
+    if (CAM) {
+      pitch = 0.24;
+      dist = 22;
+    }
+  } else if (a === 'gone') {
+    if (CAM === BR_AT) CAM = null;
+    BR.own ? BROS.endFight(BR) : BROS.removeDuo(BR);
+    BR = null;
+    rowShow('br', false);
+  } else if (a === 'fight') {
+    // (the two as they are in the level: they fight whoever is here, as they would there. The brothers are let shoot)
+    if (BR.own) return;
+    const at = BR.c.clone();
+    BROS.removeDuo(BR);
+    BR = BROS.fightAt(at.x, at.z);
+    CALM = false;
+  } else if (BR.own) {
+    // (in their fight they do as they will, and are not told)
+  } else if (a === 'su' || a === 'ma') BROS.cmd(BR, 'lose', a);
+  else if (a === 'charge') BROS.cmd(BR, 'charge', [RAMA, LAK]);
+  else BROS.cmd(BR, a);
+  brUi();
+};
+$('br').onpointerdown = (e) => e.stopPropagation();
 let fpsN = 0,
   fpsT = 0,
   shown = 0;
@@ -118,6 +260,22 @@ function frame(now) {
   worldUpdate(dt);
   statuesUpdate(dt);
   bossesUpdate(dt);
+  TATAKA.update(dt);
+  if (HAS_BROS) BROS.update(dt);
+  if (BR && !BR.both.length) {
+    // (both ended)
+    if (CAM === BR_AT) CAM = null;
+    BR = null;
+    rowShow('br', false);
+  }
+  if (BR && BR.both.length) BR_AT.set(BR.both.reduce((q, t) => q + t.g.position.x, 0) / BR.both.length, 1.6, BR.both.reduce((q, t) => q + t.g.position.z, 0) / BR.both.length);
+  if (TK && !TATAKA.ALL.includes(TK)) {
+    // (dead and gone)
+    if (CAM === TK_AT) CAM = null;
+    TK = null;
+    rowShow('tk', false);
+  }
+  if (TK) TK_AT.set(TK.g.position.x, 2.0, TK.g.position.z);
   hearthUpdate(dt);
   if (DARK_ON.k !== (DARK_ON.on ? 1 : 0)) {
     DARK_ON.k = Math.max(0, Math.min(1, DARK_ON.k + ((DARK_ON.on ? 1 : -1) * dt) / 2));
@@ -135,6 +293,12 @@ ui();
 pickKind(0);
 requestAnimationFrame(frame);
 window.L = {
+  TATAKA,
+  BROS: typeof BROS !== 'undefined' ? BROS : null,
+  br: () => BR,
+  tk: () => TK,
+  tkCall,
+  cam: (o) => (CAM = o),
   PB,
   renderer,
   camDbg: () => [tgt.x, tgt.z, shake, cam.position.x, cam.position.y, cam.position.z].map((v) => +v.toFixed(3)),

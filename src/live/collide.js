@@ -9,7 +9,7 @@ function collide() {
   for (const h of HEROES) body(h.group.position, 0.32, 3);
   body(V.group.position, 0.36, 0);
   for (const d of dummies) {
-    if (d.dead || d.flung || d.df) continue;
+    if (d.dead || d.flung || d.df || d.hid) continue;
     if (d.rig) body(d.g.position, d.def.radius, d.def.mass);
     else body(d.g.position, 0.3, 0);
   }

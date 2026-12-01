@@ -1357,7 +1357,8 @@ function manavaFire(o, dir) {
       dz = d.g.position.z - o.z,
       al = (dx * hx + dz * hz) / hl / hl,
       lat = Math.abs(dx * hz - dz * hx) / hl;
-    if (al > 0.5 && al < best && lat < 0.5) {
+    // (something vast is as wide to hit as it is: its own measure says how wide)
+    if (al > 0.5 && al < best && lat < ((d.def && d.def.hitR) || 0.5)) {
       best = al;
       hitD = d;
       hitT = null;

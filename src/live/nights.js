@@ -85,7 +85,8 @@ const NIGHTS = [
       [['archer', 3, 1, 0], ['archer', 3, 3, 0], ['defiler', 4, 0, 2], ['brute', 1, 0, 4], ['brute', 1, 2, 4], ['hurler', 2, 2, 5]],
       [['grunt', 4, 0, 0], ['grunt', 4, 2, 0], ['pish', 6, 1, 2], ['pish', 6, 3, 2], ['hurler', 2, 1, 4], ['brute', 1, 1, 5], ['brute', 1, 3, 5]],
       [['grunt', 4, 1, 0], ['grunt', 4, 3, 0], ['archer', 4, 0, 3], ['defiler', 4, 2, 3], ['hurler', 2, 3, 5], ['brute', 2, 0, 6]],
-      [['subahu', 1, 0, 0], ['maricha', 1, 2, 0]],
+      // (the two of them together, out of the same side of the forest)
+      [['subahu', 1, 0, 0], ['maricha', 1, 0, 0]],
     ],
   },
 ];

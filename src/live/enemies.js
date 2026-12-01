@@ -1267,6 +1267,11 @@ function gruntUpdate(dt) {
   for (const d of grunts) {
     // one that a level has put to sleep (far off, standing idle, out of sight) costs nothing until it is woken
     if (d.asleep) continue;
+    // (one that moves and fights in its own way, as Tataka does, sees to itself: see tataka.js)
+    if (d.own) {
+      d.own(dt);
+      continue;
+    }
     // his feet are on the ground, whatever its height where he stands (while he is being thrown through the air he is not)
     if (!d.flung) d.g.position.y = groundY(d.g.position.x, d.g.position.z);
     const B = d.rig.bone,

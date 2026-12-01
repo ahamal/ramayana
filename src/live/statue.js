@@ -355,7 +355,7 @@ function towerStep(S, dt) {
   let best = null,
     bd = TOWER.see;
   for (const d of grunts) {
-    if (d.dead || d.flung) continue;
+    if (d.dead || d.flung || d.hid) continue;
     const l = Math.hypot(d.g.position.x - S.x, d.g.position.z - S.z);
     if (l < bd) {
       bd = l;
@@ -415,7 +415,7 @@ function statuesUpdate(dt) {
     let best = null,
       bd = STAT.see;
     for (const d of grunts) {
-      if (d.dead || d.flung || d.df) continue;
+      if (d.dead || d.flung || d.df || d.hid) continue;
       const l = Math.hypot(d.g.position.x - S.x, d.g.position.z - S.z);
       if (l < bd) {
         bd = l;
@@ -454,7 +454,7 @@ function statuesUpdate(dt) {
         puff(tmpA.set(ix, S.y + 0.15, iz), 0xcbb48a, 30, 4, 0.6, 4, 0.4);
         ring(tmpA.setY(S.y + 0.08), STAT.wide, 0xcfc8b8, 0.45);
         for (const d of grunts) {
-          if (d.dead || d.flung || d.df) continue;
+          if (d.dead || d.flung || d.df || d.hid) continue;
           const dx = d.g.position.x - ix,
             dz = d.g.position.z - iz,
             l = Math.hypot(dx, dz);
