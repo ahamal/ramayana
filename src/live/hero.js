@@ -695,13 +695,13 @@ function brain(h, dt) {
   // something is right on top of him, and he does not step toward an enemy once he is five paces out
   const pd = Math.hypot(h.post.x - P.x, h.post.z - P.z);
   if (!lead && pd > 9 && !(best && room < 0)) {
-    const A = navAim(P, h.post.x, h.post.z);
+    const A = navAimHero(P, h.post.x, h.post.z);
     h.mode = null;
     dx = A.x - P.x;
     dz = A.z - P.z;
   } else if (lead && ld > 6.5 && !(best && room < 0)) {
     // (round whatever stands between them, not into it)
-    const A = navAim(P, lead.x, lead.z);
+    const A = navAimHero(P, lead.x, lead.z);
     h.mode = null;
     dx = A.x - P.x;
     dz = A.z - P.z;
@@ -714,7 +714,7 @@ function brain(h, dt) {
     if (h.mode === 'close' && !lead && pd > 5) {
       // (as far from his post as he will go after anyone)
     } else if (h.mode === 'close') {
-      const A = navAim(P, best.g.position.x, best.g.position.z, 1.5);
+      const A = navAimHero(P, best.g.position.x, best.g.position.z, 1.5);
       dx = A.via ? A.x - P.x : ex;
       dz = A.via ? A.z - P.z : ez;
     } else if (h.mode === 'back') {
@@ -739,7 +739,7 @@ function brain(h, dt) {
     // nothing to fight: walk at his brother's shoulder. He sets off once he has fallen three paces behind and stops two paces short
     h.mode = null;
     if (ld > (keyed ? 2.2 : 3.2)) {
-      const A = navAim(P, lead.x, lead.z);
+      const A = navAimHero(P, lead.x, lead.z);
       dx = A.x - P.x;
       dz = A.z - P.z;
       // (on a way round he keeps up his pace: the straight distance says he is near when he is not)
@@ -748,7 +748,7 @@ function brain(h, dt) {
   } else {
     h.mode = null;
     // (back to his post, round whatever stands in the way)
-    const A = navAim(P, h.post.x, h.post.z),
+    const A = navAimHero(P, h.post.x, h.post.z),
       l = pd;
     dx = A.x - P.x;
     dz = A.z - P.z;

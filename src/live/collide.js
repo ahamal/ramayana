@@ -5,8 +5,8 @@
 const BODIES = [];
 function collide() {
   BODIES.length = 0;
-  const body = (p, r, m) => BODIES.push({ p, r, m });
-  for (const h of HEROES) body(h.group.position, 0.32, 3);
+  const body = (p, r, m, hero) => BODIES.push({ p, r, m, hero });
+  for (const h of HEROES) body(h.group.position, 0.32, 3, true);
   body(V.group.position, 0.36, 0);
   for (const d of dummies) {
     if (d.dead || d.flung || d.df || d.hid) continue;
@@ -22,7 +22,8 @@ function collide() {
       if (!a.m && !b.m) continue;
       push(a, b.p.x, b.p.z, b.r, b);
     }
-    if (a.m) for (const s of SOLIDS) push(a, s.x, s.z, s.r, null);
+    // (a circle marked hero is shut to everyone but the brothers: a way only they may take, such as a narrow stair)
+    if (a.m) for (const s of SOLIDS) if (!(s.hero && a.hero)) push(a, s.x, s.z, s.r, null);
   }
 }
 function push(a, bx, bz, br, b) {
@@ -67,7 +68,10 @@ function push(a, bx, bz, br, b) {
 // And the map is only looked at when it is needed. A walker with a clear straight line to where he is going walks it, just
 // as before; only when something is in the way does he take the field's way round, and then he makes for the furthest point
 // along it that he can see, so that he walks in straight lines and cuts corners, and not from cell to cell.
-const NAV = { box: null, pad: 0.4, x0: 0, z0: 0, w: 0, h: 0, wall: null, sig: NaN, at: -1e9, fields: [], buckets: [], aim: { x: 0, z: 0, via: false } };
+// (heroWall and heroFields are the same map as the brothers see it: without the circles marked hero, which are shut to
+// everyone but them. A circle marked nonav is left out of both: a thing too small for a map of one-unit cells, such as the
+// side of a narrow stair, which would otherwise shut the way it stands beside)
+const NAV = { box: null, pad: 0.4, x0: 0, z0: 0, w: 0, h: 0, wall: null, heroWall: null, sig: NaN, at: -1e9, fields: [], heroFields: [], buckets: [], aim: { x: 0, z: 0, via: false } };
 function navBake() {
   let x0 = Infinity,
     z0 = Infinity,
@@ -87,8 +91,10 @@ function navBake() {
   NAV.z0 = Math.floor(z0);
   const w = (NAV.w = Math.max(1, Math.min(600, Math.ceil(x1) - NAV.x0))),
     h = (NAV.h = Math.max(1, Math.min(600, Math.ceil(z1) - NAV.z0))),
-    W = (NAV.wall = new Uint8Array(w * h));
+    W = (NAV.wall = new Uint8Array(w * h)),
+    HW = (NAV.heroWall = new Uint8Array(w * h));
   for (const s of SOLIDS) {
+    if (s.nonav) continue;
     const r = s.r + NAV.pad,
       ia = Math.max(0, Math.floor(s.x - r - NAV.x0)),
       ib = Math.min(w - 1, Math.floor(s.x + r - NAV.x0)),
@@ -98,13 +104,25 @@ function navBake() {
       for (let i = ia; i <= ib; i++) {
         const dx = NAV.x0 + i + 0.5 - s.x,
           dz = NAV.z0 + j + 0.5 - s.z;
-        if (dx * dx + dz * dz < r * r) W[j * w + i] = 1;
+        if (dx * dx + dz * dz < r * r) {
+          W[j * w + i] = 1;
+          if (!s.hero || s.shut) HW[j * w + i] = 1;
+        }
       }
     // (a thin post may cover no cell's middle: the cell it stands in is shut all the same)
     const c = navCell(s.x, s.z);
-    if (c >= 0) W[c] = 1;
+    if (c >= 0) {
+      W[c] = 1;
+      if (!s.hero || s.shut) HW[c] = 1;
+    }
+  }
+  // (squares a level names as open to the brothers, whatever stands in them: a doorway too narrow for the grid to find)
+  for (const q of NAV.heroOpen || []) {
+    const c = navCell(q[0], q[1]);
+    if (c >= 0) HW[c] = 0;
   }
   NAV.fields.length = 0;
+  NAV.heroFields.length = 0;
 }
 function navFresh() {
   const now = performance.now();
@@ -216,6 +234,20 @@ function navField(goal) {
 // Where a walker at P should make for, to get to (gx, gz): that point itself when the way is clear (or when there is no way,
 // or either end is off the map), and otherwise a point on the way round. What comes back is one shared object, to be read
 // at once: x, z, and via (true when it is a point on the way round)
+// the same, for one of the brothers: he finds his way on the map as they see it, stairs and all
+function navAimHero(P, gx, gz, near) {
+  navFresh();
+  const w = NAV.wall,
+    f = NAV.fields;
+  NAV.wall = NAV.heroWall;
+  NAV.fields = NAV.heroFields;
+  try {
+    return navAim(P, gx, gz, near);
+  } finally {
+    NAV.wall = w;
+    NAV.fields = f;
+  }
+}
 function navAim(P, gx, gz, near) {
   const A = NAV.aim;
   A.x = gx;
